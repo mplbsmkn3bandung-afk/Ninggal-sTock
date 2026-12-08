@@ -1,0 +1,1955 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ninggal STok — Lab Manlog SMKN 3 Bandung</title>
+  <style>
+    :root {
+      --bg: #faf9f7;
+      --surface: #ffffff;
+      --surface-soft: #fff7ed;
+      --primary: #18181b;
+      --accent: #f97316;
+      --accent-dark: #ea580c;
+      --accent-gradient: linear-gradient(135deg, #fb923c 0%, #f97316 55%, #ea580c 100%);
+      --success: #15803d;
+      --warning: #b45309;
+      --danger: #b91c1c;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #ece8e1;
+      --radius: 16px;
+      --shadow-sm: 0 4px 14px rgba(24, 24, 27, 0.05);
+      --shadow-md: 0 12px 28px rgba(234, 88, 12, 0.14);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 102px;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      box-shadow: var(--shadow-sm);
+    }
+    .topbar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-mark {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--accent-gradient);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 1rem;
+      box-shadow: 0 6px 14px rgba(249, 115, 22, 0.28);
+      flex-shrink: 0;
+    }
+    .brand h1 { font-size: 1.15rem; font-weight: 800; color: var(--primary); letter-spacing: -0.2px; }
+
+    .nav-tabs {
+      display: flex;
+      gap: 6px;
+      background: #f4f1ec;
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 15px;
+      border-radius: 9px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .nav-btn.active {
+      background: var(--accent-gradient);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(249, 115, 22, 0.28);
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 20px auto;
+      padding: 0 16px;
+    }
+
+    .hero-strip {
+      background: var(--accent-gradient);
+      color: #fff;
+      border-radius: 20px;
+      padding: 18px 22px;
+      margin-bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      box-shadow: var(--shadow-md);
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-strip::after {
+      content: "";
+      position: absolute;
+      width: 180px;
+      height: 180px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      right: -45px;
+      top: -65px;
+      pointer-events: none;
+    }
+    .hero-tag {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      background: rgba(255, 255, 255, 0.22);
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .hero-strip h2 { font-size: 1.25rem; font-weight: 800; }
+    .hero-strip p { font-size: 0.84rem; color: rgba(255, 255, 255, 0.92); }
+
+    .alert {
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      display: none;
+    }
+    .alert.show { display: block; }
+    .alert.success { background: #dcfce7; color: var(--success); border: 1px solid #86efac; }
+    .alert.error { background: #fee2e2; color: var(--danger); border: 1px solid #fca5a5; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
+      gap: 14px;
+    }
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    select, input[type="text"], input[type="number"], input[type="password"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #e5e0d8;
+      border-radius: 10px;
+      font-size: 0.94rem;
+      color: var(--text);
+      background: #fff;
+      transition: 0.18s;
+    }
+    input[readonly] {
+      background: var(--surface-soft);
+      color: var(--accent-dark);
+      font-weight: 800;
+      border-color: #fed7aa;
+    }
+    select:focus, input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.15);
+    }
+
+    .group-picker { position: relative; }
+    .group-input-row { display: flex; gap: 6px; align-items: center; }
+    .btn-clear-group {
+      border: 1px solid #fed7aa;
+      background: var(--surface-soft);
+      color: var(--accent-dark);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: 0.18s;
+    }
+    .btn-clear-group:hover { background: #ffedd5; }
+    .group-dropdown {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      background: #fff;
+      border: 1.5px solid var(--accent);
+      border-radius: 12px;
+      box-shadow: 0 14px 30px rgba(24, 24, 27, 0.14);
+      max-height: 235px;
+      overflow-y: auto;
+      z-index: 40;
+      display: none;
+    }
+    .group-dropdown.show { display: block; }
+    .group-option {
+      padding: 10px 14px;
+      font-size: 0.92rem;
+      cursor: pointer;
+      border-bottom: 1px solid #f5f3ef;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .group-option:last-child { border-bottom: none; }
+    .group-option:hover, .group-option.active {
+      background: var(--surface-soft);
+      color: var(--accent-dark);
+      font-weight: 700;
+    }
+    .group-empty {
+      padding: 12px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .catalog-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+      gap: 16px;
+    }
+    .item-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.18s, box-shadow 0.18s, border-color 0.18s;
+    }
+    .item-card:hover {
+      transform: translateY(-2px);
+      border-color: #fdba74;
+      box-shadow: var(--shadow-md);
+    }
+    .badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      color: var(--accent-dark);
+      border: 1px solid #fed7aa;
+      margin-bottom: 8px;
+    }
+    .item-title { font-size: 1rem; font-weight: 800; color: var(--primary); }
+    .item-meta { font-size: 0.86rem; color: var(--muted); margin-top: 4px; }
+    .item-meta strong { color: var(--primary); }
+    .stock-pill {
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-top: 8px;
+      color: var(--success);
+    }
+    .stock-pill.low { color: var(--warning); }
+    .stock-pill.empty { color: var(--danger); }
+    .min-info {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .qty-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-top: 1px dashed #e7e2d8;
+      padding-top: 12px;
+    }
+    .qty-input {
+      width: 98px;
+      text-align: center;
+      font-weight: 800;
+      color: var(--accent-dark);
+    }
+
+    .sticky-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 12px 16px;
+      box-shadow: 0 -6px 22px rgba(24, 24, 27, 0.08);
+      z-index: 25;
+    }
+    .sticky-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .btn {
+      border: none;
+      border-radius: 11px;
+      padding: 10px 16px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s, filter 0.18s, opacity 0.18s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.65; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--accent-gradient);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(249, 115, 22, 0.25);
+    }
+    .btn-primary:hover:not(:disabled) { filter: brightness(0.96); }
+    .btn-primary:disabled {
+      background: #d6d3d1;
+      box-shadow: none;
+    }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-dark { background: #27272a; color: #fff; }
+    .btn-dark:hover:not(:disabled) { background: #18181b; }
+    .btn-sm { padding: 6px 11px; font-size: 0.78rem; border-radius: 8px; }
+    .btn-process { background: var(--success); color: #fff; }
+    .btn-do { background: var(--accent-dark); color: #fff; }
+    .btn-cancel { background: #fee2e2; color: var(--danger); }
+
+    .action-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.87rem;
+    }
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #f0ece4;
+      text-align: left;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+    th {
+      background: var(--surface-soft);
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .status-tag {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      display: inline-block;
+    }
+    .st-MENUNGGU { background: #fef3c7; color: var(--warning); }
+    .st-DIPROSES { background: #dcfce7; color: var(--success); }
+    .st-DIBATALKAN { background: #fee2e2; color: var(--danger); }
+    .st-AMAN { background: #dcfce7; color: var(--success); }
+    .st-MENIPIS { background: #fef3c7; color: var(--warning); }
+    .st-HABIS { background: #fee2e2; color: var(--danger); }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(24, 24, 27, 0.56);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+      overflow-y: auto;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal-box {
+      background: #fff;
+      border-radius: 18px;
+      width: 100%;
+      max-width: 860px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 24px;
+      box-shadow: 0 24px 48px rgba(24, 24, 27, 0.25);
+    }
+
+    .doc-sheet { background: #fff; color: var(--text); }
+    .doc-page-break {
+      page-break-after: always;
+      break-after: page;
+      padding-bottom: 24px;
+      margin-bottom: 28px;
+      border-bottom: 2px dashed #e5e0d8;
+    }
+    .doc-page-break:last-child {
+      page-break-after: auto;
+      break-after: auto;
+      border-bottom: none;
+      margin-bottom: 0;
+    }
+
+    .do-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: stretch;
+      gap: 16px;
+      border-bottom: 2.5px solid var(--accent);
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .do-title-block {
+      flex: 1 1 320px;
+    }
+    .do-reg-box {
+      background: #fafaf9;
+      border: 1px solid #e5e0d8;
+      border-left: 3.5px solid var(--accent-dark);
+      border-radius: 10px;
+      padding: 10px 14px;
+      min-width: 255px;
+      font-size: 0.82rem;
+    }
+    .do-reg-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 2px 0;
+    }
+    .do-reg-row span { color: var(--muted); font-weight: 600; }
+    .do-reg-row strong { color: var(--primary); text-align: right; }
+
+    .do-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+      background: var(--surface-soft);
+      border: 1px solid #fed7aa;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 16px;
+      font-size: 0.86rem;
+    }
+    .do-sign-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 24px;
+      margin-top: 24px;
+      text-align: center;
+      font-size: 0.85rem;
+    }
+    .sign-space {
+      height: 56px;
+      border-bottom: 1px dashed var(--muted);
+      margin: 8px 28px;
+    }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 20px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .hidden { display: none; }
+
+    @media (max-width: 640px) {
+      .topbar-inner { flex-direction: column; align-items: flex-start; }
+      .nav-tabs { width: 100%; }
+      .nav-btn { flex: 1; text-align: center; }
+      .hero-strip { padding: 16px 18px; border-radius: 16px; }
+      .hero-strip h2 { font-size: 1.08rem; }
+      .do-reg-box { min-width: 100%; }
+      .do-sign-grid { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      body { background: #fff !important; padding: 0 !important; }
+      .topbar, .container, .sticky-bar, .modal-actions { display: none !important; }
+      .modal-backdrop {
+        position: static !important;
+        display: block !important;
+        background: none !important;
+        padding: 0 !important;
+        overflow: visible !important;
+      }
+      .modal-box {
+        max-width: 100% !important;
+        max-height: none !important;
+        overflow: visible !important;
+        box-shadow: none !important;
+        border: none !important;
+        border-radius: 0 !important;
+        padding: 0 !important;
+      }
+      .doc-page-break {
+        border-bottom: none !important;
+        padding-bottom: 0 !important;
+        margin-bottom: 0 !important;
+      }
+      .do-reg-box {
+        background: #fff !important;
+        border: 1px solid #d4d4d8 !important;
+        border-left: 3px solid #18181b !important;
+      }
+      th, td {
+        white-space: normal !important;
+        font-size: 0.8rem !important;
+        padding: 7px 8px !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">NS</div>
+        <div>
+          <h1>Ninggal STok</h1>
+        </div>
+      </div>
+      <div class="nav-tabs">
+        <button class="nav-btn active" id="tabOrderBtn" onclick="switchTab('order')">Order Kelompok</button>
+        <button class="nav-btn" id="tabAdminBtn" onclick="switchTab('admin')">Panel Admin</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="hero-strip">
+      <div>
+        <span class="hero-tag">Lab Manajemen Logistik • SMKN 3 Bandung</span>
+        <h2 id="heroTitle">Pemesanan Barang</h2>
+        <p id="heroSubtitle">Cari kelompok dengan cepat, pilih barang sesuai kebutuhan, dan pantau ketersediaan stok.</p>
+      </div>
+    </div>
+
+    <div id="alertBox" class="alert"></div>
+
+    <section id="viewOrder">
+      <div class="card">
+        <div class="form-grid">
+          <div class="group-picker" id="groupPickerBox">
+            <label for="groupSearchInput">Cari & Pilih Kelompok</label>
+            <input type="hidden" id="selectedGroupId" value="" />
+            <div class="group-input-row">
+              <input
+                type="text"
+                id="groupSearchInput"
+                placeholder="Ketik nomor atau nama kelompok (misal: 1, Kelompok 12)..."
+                autocomplete="off"
+                onfocus="openGroupDropdown()"
+                oninput="onGroupSearchInput()"
+              />
+              <button type="button" class="btn-clear-group" title="Reset pilihan kelompok" onclick="clearGroupSelection()">Reset</button>
+            </div>
+            <div class="group-dropdown" id="groupDropdown"></div>
+          </div>
+
+          <div>
+            <label for="searchBarang">Cari Barang / Kemasan</label>
+            <input type="text" id="searchBarang" placeholder="Ketik nama atau kategori..." oninput="renderCatalog()" />
+          </div>
+          <div>
+            <label for="catatanOrder">Catatan Pengambilan (Opsional)</label>
+            <input type="text" id="catatanOrder" placeholder="Contoh: Diambil jam istirahat" />
+          </div>
+        </div>
+      </div>
+
+      <div id="catalogGrid" class="catalog-grid">
+        <div class="card">Memuat katalog stok Lab Manlog...</div>
+      </div>
+    </section>
+
+    <section id="viewAdmin" class="hidden">
+      <div class="card" id="adminPinCard">
+        <h2 style="font-size:1.05rem; margin-bottom:6px;">Autentikasi Petugas / Admin Lab Manlog</h2>
+        <p style="font-size:0.84rem; color:var(--muted); margin-bottom:12px;">
+          Masukkan PIN Admin untuk membuka input barang masuk, memproses pesanan, mencetak Delivery Order, atau membuka laporan cetak.
+        </p>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; max-width:420px;">
+          <input type="password" id="adminPinInput" placeholder="Masukkan PIN Admin..." />
+          <button class="btn btn-primary" onclick="unlockAdmin()">Masuk Admin</button>
+        </div>
+      </div>
+
+      <div id="adminContent" class="hidden">
+        <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div>
+            <span class="badge" style="background:#dcfce7; color:var(--success); border-color:#86efac; margin-bottom:4px;">MODE ADMIN AKTIF</span>
+            <p style="font-size:0.82rem; color:var(--muted);">PIN tersimpan untuk sesi browser ini.</p>
+          </div>
+          <div class="action-group">
+            <button class="btn btn-dark" onclick="openPrintDaftarBarang()">Cetak Daftar Barang</button>
+            <button class="btn btn-dark" onclick="openPrintRiwayatTransaksi()">Cetak Riwayat Transaksi</button>
+            <button class="btn btn-primary" onclick="loadData()">Refresh Data</button>
+            <button class="btn btn-cancel" onclick="lockAdmin()">Kunci Admin</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 style="font-size:1.05rem; margin-bottom:12px;">Input Barang Masuk / Barang Baru</h2>
+          <div class="form-grid" style="margin-bottom:12px;">
+            <div>
+              <label for="masukMode">Jenis Input</label>
+              <select id="masukMode" onchange="toggleMasukMode()">
+                <option value="RESTOCK">Restock Barang Lama</option>
+                <option value="BARU">Tambah Barang Baru</option>
+              </select>
+            </div>
+
+            <div id="wrapSelectBarang">
+              <label for="selectBarangRestock">Pilih Barang Lama</label>
+              <select id="selectBarangRestock" onchange="onSelectRestockBarang()">
+                <option value="">-- Pilih Barang --</option>
+              </select>
+            </div>
+
+            <div id="wrapAutoIdBaru" class="hidden">
+              <label for="previewIdBaru">ID Barang Baru (Otomatis)</label>
+              <input type="text" id="previewIdBaru" readonly value="BRG-001" />
+            </div>
+
+            <div id="wrapNamaBaru" class="hidden">
+              <label for="inputNamaBaru">Nama Barang Baru</label>
+              <input type="text" id="inputNamaBaru" placeholder="Contoh: Box Mika Bento 5 Sekat" />
+            </div>
+
+            <div id="wrapKategoriBaru" class="hidden">
+              <label for="inputKategoriBaru">Kategori</label>
+              <input type="text" id="inputKategoriBaru" placeholder="Kemasan / Bahan Baku" />
+            </div>
+
+            <div id="wrapSatuanBaru" class="hidden">
+              <label for="inputSatuanBaru">Satuan</label>
+              <input type="text" id="inputSatuanBaru" placeholder="Pack / Pcs / Kg" />
+            </div>
+
+            <div>
+              <label for="inputQtyMasuk">Jumlah Masuk (Qty)</label>
+              <input type="number" id="inputQtyMasuk" min="1" placeholder="0" />
+            </div>
+
+            <div>
+              <label for="inputHargaMasuk">Harga Satuan (Rp)</label>
+              <input type="number" id="inputHargaMasuk" min="0" placeholder="Opsional saat restock" />
+            </div>
+
+            <div>
+              <label for="inputMinStok">Batas Stok Minimum</label>
+              <input type="number" id="inputMinStok" min="0" placeholder="Contoh: 20" />
+            </div>
+
+            <div>
+              <label for="inputKetMasuk">Keterangan</label>
+              <input type="text" id="inputKetMasuk" placeholder="Contoh: Kiriman supplier PKK" />
+            </div>
+          </div>
+
+          <button class="btn btn-success" id="btnSimpanMasuk" onclick="submitBarangMasuk()">Simpan Barang Masuk</button>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 style="font-size:1.05rem;">Antrean Pesanan Masuk</h2>
+              <p style="font-size:0.82rem; color:var(--muted);">Centang beberapa pesanan yang sudah diproses lalu klik <strong>Cetak DO Terpilih</strong>.</p>
+            </div>
+            <div class="action-group">
+              <button class="btn btn-do" id="btnCetakDoTerpilih" onclick="openMultiDeliveryOrder()">Cetak DO Terpilih</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:36px;">
+                    <input type="checkbox" id="checkAllDiproses" title="Pilih semua order yang bisa dicetak DO" onchange="toggleSelectAllDiproses(this.checked)" />
+                  </th>
+                  <th>Order ID</th>
+                  <th>Waktu</th>
+                  <th>Kelompok</th>
+                  <th>Item / Qty</th>
+                  <th>Total (Rp)</th>
+                  <th>Status</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="ordersTableBody">
+                <tr><td colspan="8">Memuat data pesanan...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 style="font-size:1.05rem;">Daftar Barang</h2>
+              <p style="font-size:0.82rem; color:var(--muted);">Pantauan stok tersedia, batas minimum, dan kondisi stok di Lab Manlog.</p>
+            </div>
+            <div style="min-width:220px;">
+              <input type="text" id="searchAdminBarang" placeholder="Cari ID / nama barang..." oninput="renderAdminBarangTable()" />
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID Barang</th>
+                  <th>Nama Barang</th>
+                  <th>Kategori</th>
+                  <th>Harga</th>
+                  <th>Stok Tersedia</th>
+                  <th>Stok Minimum</th>
+                  <th>Kondisi Stok</th>
+                </tr>
+              </thead>
+              <tbody id="adminBarangTableBody">
+                <tr><td colspan="7">Memuat daftar barang...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="printModal">
+    <div class="modal-box">
+      <div id="printModalBody" class="doc-sheet"></div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" onclick="window.print()">Cetak / Simpan PDF</button>
+        <button class="btn btn-cancel" onclick="closePrintModal()">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sticky-bar" id="cartBar">
+    <div class="sticky-inner">
+      <div>
+        <div style="font-size:0.82rem; color:var(--muted);" id="cartSummaryText">0 jenis barang • 0 unit</div>
+        <div style="font-size:1.05rem; font-weight:800; color:var(--accent-dark);" id="cartTotalText">Rp 0</div>
+      </div>
+      <button class="btn btn-primary" id="submitOrderBtn" onclick="submitOrder()" disabled>Kirim Pesanan</button>
+    </div>
+  </div>
+
+  <script>
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbzLiJvHWcFuddDFpzfwGX1YmS9yBo-ImZTmtxgKlE81Fl2OCZ3dzrLF8Eg5LRFmg3rODHA/exec';
+
+    function hasGasBridge() {
+      return typeof google !== 'undefined' && google.script && google.script.run;
+    }
+
+    function callGas(fnName, args = []) {
+      if (hasGasBridge()) {
+        return new Promise((resolve, reject) => {
+          google.script.run
+            .withSuccessHandler((res) => resolve(res))
+            .withFailureHandler((err) => reject(err))[fnName](...args);
+        });
+      }
+
+      if (!GAS_API_URL || GAS_API_URL.includes('GANTI_DENGAN_DEPLOYMENT_ID_ANDA')) {
+        return Promise.reject(new Error('GAS_API_URL belum diisi dengan URL Web App (/exec) yang valid.'));
+      }
+
+      if (fnName === 'getAppBootstrapData') {
+        const url = `${GAS_API_URL}?action=bootstrap&_t=${Date.now()}`;
+        return fetch(url, { method: 'GET', redirect: 'follow' })
+          .then((resp) => {
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            return resp.json();
+          })
+          .then((json) => {
+            if (!json || json.success === false) {
+              throw new Error((json && json.message) || 'Gagal memuat data dari API.');
+            }
+            return json.data || json;
+          });
+      }
+
+      let payload = {};
+      if (fnName === 'buatPesanan') payload = args[0] || {};
+      else if (fnName === 'catatBarangMasuk') payload = args[0] || {};
+      else if (fnName === 'prosesPesanan') payload = { orderId: args[0], petugas: args[1], pin: args[2] };
+      else if (fnName === 'batalkanPesanan') payload = { orderId: args[0], alasan: args[1], pin: args[2] };
+
+      return fetch(GAS_API_URL, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: fnName, payload })
+      }).then((resp) => {
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        return resp.json();
+      });
+    }
+
+    let appState = {
+      barang: [],
+      allBarangAdmin: [],
+      nextItemId: 'BRG-001',
+      kelompok: [],
+      orders: [],
+      mutations: [],
+      cart: {},
+      selectedDoOrderIds: [],
+      processingOrderIds: [],
+      adminPin: sessionStorage.getItem('ninggal_stok_pin') || ''
+    };
+
+    const HARI_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+
+    function pad2(n) {
+      return String(n).padStart(2, '0');
+    }
+
+    function formatDateWithDayId(dateObj) {
+      if (!(dateObj instanceof Date) || isNaN(dateObj.getTime())) return '';
+      const hari = HARI_ID[dateObj.getDay()];
+      const dd = pad2(dateObj.getDate());
+      const mm = pad2(dateObj.getMonth() + 1);
+      const yyyy = dateObj.getFullYear();
+      const hh = pad2(dateObj.getHours());
+      const min = pad2(dateObj.getMinutes());
+      return `${hari}, ${dd}/${mm}/${yyyy} ${hh}:${min}`;
+    }
+
+    function formatProsesDateLabel(rawVal) {
+      if (!rawVal) return formatDateWithDayId(new Date());
+      if (rawVal instanceof Date) {
+        return formatDateWithDayId(rawVal) || String(rawVal);
+      }
+      const str = String(rawVal).trim();
+
+      // Sudah berformat Hari, DD/MM/YYYY HH:MM
+      if (/^(Minggu|Senin|Selasa|Rabu|Kamis|Jumat|Sabtu),\s*\d{2}\/\d{2}\/\d{4}\s+\d{2}:\d{2}$/i.test(str)) {
+        return str;
+      }
+
+      // Format DD/MM/YYYY HH:MM atau DD/MM/YYYY, HH:MM
+      const dmyMatch = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[,\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
+      if (dmyMatch) {
+        const day = parseInt(dmyMatch[1], 10);
+        const month = parseInt(dmyMatch[2], 10) - 1;
+        const year = parseInt(dmyMatch[3], 10);
+        const hour = dmyMatch[4] !== undefined ? parseInt(dmyMatch[4], 10) : 0;
+        const minute = dmyMatch[5] !== undefined ? parseInt(dmyMatch[5], 10) : 0;
+        const second = dmyMatch[6] !== undefined ? parseInt(dmyMatch[6], 10) : 0;
+        const parsed = new Date(year, month, day, hour, minute, second);
+        if (!isNaN(parsed.getTime())) {
+          return formatDateWithDayId(parsed);
+        }
+      }
+
+      const nativeParsed = new Date(str);
+      if (!isNaN(nativeParsed.getTime())) {
+        return formatDateWithDayId(nativeParsed);
+      }
+
+      return str;
+    }
+
+    function parseNum(v) {
+      if (typeof v === 'number') return isNaN(v) ? 0 : v;
+      const n = Number(String(v || '').replace(/[^0-9.-]/g, '').trim());
+      return isNaN(n) ? 0 : n;
+    }
+
+    function normalizeOrderStatus(st) {
+      const raw = String(st || '').trim().toUpperCase();
+      if (!raw || raw === 'MENUNGGU') return 'MENUNGGU';
+      if (raw.includes('BATAL')) return 'DIBATALKAN';
+      if (raw === 'DIPROSES' || raw.startsWith('DIAMBIL') || raw.includes('PROSES') || raw.includes('SELESAI')) {
+        return 'DIPROSES';
+      }
+      return 'DIPROSES';
+    }
+
+    function canOrderPrintDo(orderObj) {
+      return normalizeOrderStatus(orderObj && orderObj.status_order) === 'DIPROSES';
+    }
+
+    function normalizeLineItem(it) {
+      const itemId = String((it && it.item_id) || '-').trim();
+      const namaBarang = String((it && it.nama_barang) || '-').trim();
+
+      const masterBrg = (appState.allBarangAdmin || []).find(
+        (b) => String(b.item_id || '').trim().toUpperCase() === itemId.toUpperCase() ||
+               String(b.nama_barang || '').trim().toLowerCase() === namaBarang.toLowerCase()
+      );
+
+      let qty = parseNum(it && it.qty_pesan);
+      let satuan = String((it && it.satuan) || '').trim();
+      const itemHarga = parseNum(it && it.harga_satuan);
+      const itemSub = parseNum(it && it.subtotal);
+
+      const hargaClean = masterBrg ? parseNum(masterBrg.harga_satuan) : itemHarga;
+      const satuanClean = (masterBrg && masterBrg.satuan)
+        ? String(masterBrg.satuan).trim()
+        : (satuan && !/^\d+$/.test(satuan) ? satuan : 'PCS');
+
+      if (hargaClean > 0 && qty > 0 && qty === itemSub && itemSub % hargaClean === 0) {
+        qty = itemSub / hargaClean;
+      } else if (hargaClean > 0 && qty >= 1000 && qty % hargaClean === 0) {
+        qty = qty / hargaClean;
+      }
+
+      if (qty < 0) qty = 0;
+      const subClean = qty * hargaClean;
+
+      return {
+        item_id: itemId,
+        nama_barang: namaBarang,
+        qtyClean: qty,
+        satuanClean,
+        hargaClean,
+        subClean
+      };
+    }
+
+    function computeOrderMetrics(orderObj) {
+      const items = Array.isArray(orderObj && orderObj.items) ? orderObj.items : [];
+      let sumQty = 0;
+      let sumNominal = 0;
+
+      items.forEach((it) => {
+        const norm = normalizeLineItem(it);
+        sumQty += norm.qtyClean;
+        sumNominal += norm.subClean;
+      });
+
+      const itemCount = items.length > 0 ? items.length : parseNum(orderObj && orderObj.total_item);
+      const qtyCount = items.length > 0 ? sumQty : parseNum(orderObj && orderObj.total_qty);
+      const nomCount = items.length > 0 ? sumNominal : parseNum(orderObj && orderObj.total_nominal);
+
+      return { itemCount, qtyCount, nomCount };
+    }
+
+    function updateMultiDoButtonLabel() {
+      const btn = document.getElementById('btnCetakDoTerpilih');
+      if (!btn) return;
+      const count = (appState.selectedDoOrderIds || []).length;
+      btn.textContent = count > 0 ? `Cetak DO Terpilih (${count})` : 'Cetak DO Terpilih';
+    }
+
+    function formatRupiah(num) {
+      const val = parseNum(num);
+      return 'Rp ' + val.toLocaleString('id-ID');
+    }
+
+    function getNowLabel() {
+      return formatDateWithDayId(new Date());
+    }
+
+    function showAlert(msg, type = 'success') {
+      const el = document.getElementById('alertBox');
+      el.textContent = msg;
+      el.className = `alert show ${type}`;
+      setTimeout(() => { el.className = 'alert'; }, 5000);
+    }
+
+    function openGroupDropdown() {
+      renderGroupDropdown();
+      document.getElementById('groupDropdown').classList.add('show');
+    }
+
+    function closeGroupDropdown() {
+      const dd = document.getElementById('groupDropdown');
+      if (dd) dd.classList.remove('show');
+    }
+
+    function onGroupSearchInput() {
+      document.getElementById('selectedGroupId').value = '';
+      openGroupDropdown();
+    }
+
+    function clearGroupSelection() {
+      document.getElementById('selectedGroupId').value = '';
+      document.getElementById('groupSearchInput').value = '';
+      openGroupDropdown();
+      document.getElementById('groupSearchInput').focus();
+    }
+
+    function selectGroupItem(groupId, namaKelompok) {
+      document.getElementById('selectedGroupId').value = groupId;
+      document.getElementById('groupSearchInput').value = namaKelompok;
+      closeGroupDropdown();
+    }
+
+    function renderGroupDropdown() {
+      const dd = document.getElementById('groupDropdown');
+      const query = (document.getElementById('groupSearchInput').value || '').toLowerCase().trim();
+      const selectedId = document.getElementById('selectedGroupId').value;
+
+      const filtered = (appState.kelompok || []).filter((k) => {
+        const nama = String(k.nama_kelompok || '').toLowerCase();
+        if (/^\d+$/.test(query)) {
+          const num = parseInt(query, 10);
+          const numRegex = new RegExp(`\\b0*${num}\\b`);
+          return nama.includes(query) || numRegex.test(nama);
+        }
+        return nama.includes(query);
+      });
+
+      if (filtered.length === 0) {
+        dd.innerHTML = '<div class="group-empty">Kelompok tidak ditemukan. Coba kata kunci lain.</div>';
+        return;
+      }
+
+      dd.innerHTML = filtered.map((k) => {
+        const isActive = selectedId === k.group_id ? 'active' : '';
+        const safeName = String(k.nama_kelompok).replace(/'/g, "\\'");
+        return `
+          <div class="group-option ${isActive}" onclick="selectGroupItem('${k.group_id}', '${safeName}')">
+            <span>${k.nama_kelompok}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    document.addEventListener('click', (e) => {
+      const box = document.getElementById('groupPickerBox');
+      if (box && !box.contains(e.target)) {
+        closeGroupDropdown();
+      }
+    });
+
+    function syncAdminGateUI() {
+      const unlocked = Boolean(appState.adminPin);
+      document.getElementById('adminPinCard').classList.toggle('hidden', unlocked);
+      document.getElementById('adminContent').classList.toggle('hidden', !unlocked);
+    }
+
+    function unlockAdmin() {
+      const pin = document.getElementById('adminPinInput').value.trim();
+      if (!pin) {
+        showAlert('Masukkan PIN Admin terlebih dahulu.', 'error');
+        return;
+      }
+      appState.adminPin = pin;
+      sessionStorage.setItem('ninggal_stok_pin', pin);
+      document.getElementById('adminPinInput').value = '';
+      syncAdminGateUI();
+      renderAdminBarangTable();
+      renderOrdersTable();
+      showAlert('PIN Admin disimpan untuk sesi ini.', 'success');
+    }
+
+    function lockAdmin() {
+      appState.adminPin = '';
+      appState.selectedDoOrderIds = [];
+      appState.processingOrderIds = [];
+      sessionStorage.removeItem('ninggal_stok_pin');
+      updateMultiDoButtonLabel();
+      syncAdminGateUI();
+      showAlert('Panel Admin dikunci kembali.', 'success');
+    }
+
+    function switchTab(tab) {
+      const isOrder = tab === 'order';
+      document.getElementById('viewOrder').classList.toggle('hidden', !isOrder);
+      document.getElementById('viewAdmin').classList.toggle('hidden', isOrder);
+      document.getElementById('cartBar').classList.toggle('hidden', !isOrder);
+      document.getElementById('tabOrderBtn').classList.toggle('active', isOrder);
+      document.getElementById('tabAdminBtn').classList.toggle('active', !isOrder);
+
+      document.getElementById('heroTitle').textContent = isOrder
+        ? 'Pemesanan Barang'
+        : 'Kendali Stok, Delivery Order & Laporan';
+      document.getElementById('heroSubtitle').textContent = isOrder
+        ? 'Cari kelompok dengan cepat, pilih barang sesuai kebutuhan, dan pantau ketersediaan stok.'
+        : 'Kelola barang masuk, proses pesanan, cetak DO satuan/multi-order, serta cetak stok & mutasi.';
+
+      if (!isOrder) {
+        closeGroupDropdown();
+        syncAdminGateUI();
+        populateRestockSelect();
+        updateNextIdPreviewUI();
+        renderOrdersTable();
+        renderAdminBarangTable();
+        updateMultiDoButtonLabel();
+      }
+    }
+
+    function updateNextIdPreviewUI() {
+      const el = document.getElementById('previewIdBaru');
+      if (el) el.value = appState.nextItemId || 'BRG-001';
+    }
+
+    async function loadData() {
+      try {
+        const res = await callGas('getAppBootstrapData', []);
+        appState.barang = res.barang || [];
+        appState.allBarangAdmin = res.allBarangAdmin || [];
+        appState.nextItemId = res.nextItemId || 'BRG-001';
+        appState.kelompok = res.kelompok || [];
+        appState.orders = res.orders || [];
+        appState.mutations = res.mutations || [];
+
+        const validDoIds = new Set(
+          appState.orders.filter((o) => canOrderPrintDo(o)).map((o) => o.order_id)
+        );
+        appState.selectedDoOrderIds = (appState.selectedDoOrderIds || []).filter((id) => validDoIds.has(id));
+
+        const selectedId = document.getElementById('selectedGroupId').value;
+        if (selectedId) {
+          const foundKlp = appState.kelompok.find((k) => k.group_id === selectedId);
+          if (foundKlp) {
+            document.getElementById('groupSearchInput').value = foundKlp.nama_kelompok;
+          }
+        }
+
+        renderGroupDropdown();
+        populateRestockSelect();
+        updateNextIdPreviewUI();
+        renderCatalog();
+        renderOrdersTable();
+        renderAdminBarangTable();
+        updateCartBar();
+        updateMultiDoButtonLabel();
+      } catch (err) {
+        showAlert('Gagal memuat data: ' + err.message, 'error');
+      }
+    }
+
+    function populateRestockSelect() {
+      const sel = document.getElementById('selectBarangRestock');
+      if (!sel) return;
+      const currentVal = sel.value;
+      sel.innerHTML = '<option value="">-- Pilih Barang Lama --</option>';
+      appState.allBarangAdmin.forEach((b) => {
+        const opt = document.createElement('option');
+        opt.value = b.item_id;
+        opt.textContent = `${b.item_id} — ${b.nama_barang} (Stok: ${b.stok_tersedia} ${b.satuan})`;
+        sel.appendChild(opt);
+      });
+      if (currentVal) sel.value = currentVal;
+    }
+
+    function onSelectRestockBarang() {
+      const itemId = document.getElementById('selectBarangRestock').value;
+      const brg = appState.allBarangAdmin.find((b) => b.item_id === itemId);
+      if (brg) {
+        document.getElementById('inputHargaMasuk').value = brg.harga_satuan;
+        document.getElementById('inputMinStok').value = brg.stok_minimum;
+      }
+    }
+
+    function toggleMasukMode() {
+      const isBaru = document.getElementById('masukMode').value === 'BARU';
+      document.getElementById('wrapSelectBarang').classList.toggle('hidden', isBaru);
+      document.getElementById('wrapAutoIdBaru').classList.toggle('hidden', !isBaru);
+      document.getElementById('wrapNamaBaru').classList.toggle('hidden', !isBaru);
+      document.getElementById('wrapKategoriBaru').classList.toggle('hidden', !isBaru);
+      document.getElementById('wrapSatuanBaru').classList.toggle('hidden', !isBaru);
+      if (isBaru) updateNextIdPreviewUI();
+    }
+
+    async function submitBarangMasuk() {
+      if (!appState.adminPin) {
+        lockAdmin();
+        showAlert('Masukkan PIN Admin terlebih dahulu.', 'error');
+        return;
+      }
+
+      const mode = document.getElementById('masukMode').value;
+      const itemId = mode === 'BARU'
+        ? ''
+        : document.getElementById('selectBarangRestock').value.trim();
+
+      const payload = {
+        pin: appState.adminPin,
+        mode,
+        item_id: itemId,
+        nama_barang: document.getElementById('inputNamaBaru').value.trim(),
+        kategori: document.getElementById('inputKategoriBaru').value.trim(),
+        satuan: document.getElementById('inputSatuanBaru').value.trim(),
+        qty_masuk: document.getElementById('inputQtyMasuk').value,
+        harga_satuan: document.getElementById('inputHargaMasuk').value,
+        stok_minimum: document.getElementById('inputMinStok').value,
+        keterangan: document.getElementById('inputKetMasuk').value.trim()
+      };
+
+      const btn = document.getElementById('btnSimpanMasuk');
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+
+      try {
+        const res = await callGas('catatBarangMasuk', [payload]);
+        btn.disabled = false;
+        btn.textContent = 'Simpan Barang Masuk';
+        if (res.success) {
+          document.getElementById('inputQtyMasuk').value = '';
+          document.getElementById('inputKetMasuk').value = '';
+          if (mode === 'BARU') {
+            document.getElementById('inputNamaBaru').value = '';
+          }
+          showAlert(res.message, 'success');
+          loadData();
+        } else {
+          if ((res.message || '').toLowerCase().includes('pin')) lockAdmin();
+          showAlert(res.message, 'error');
+        }
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = 'Simpan Barang Masuk';
+        showAlert('Terjadi kesalahan: ' + err.message, 'error');
+      }
+    }
+
+    function renderAdminBarangTable() {
+      const tbody = document.getElementById('adminBarangTableBody');
+      if (!tbody) return;
+      const query = (document.getElementById('searchAdminBarang').value || '').toLowerCase().trim();
+
+      const list = (appState.allBarangAdmin || []).filter((b) =>
+        b.item_id.toLowerCase().includes(query) ||
+        b.nama_barang.toLowerCase().includes(query) ||
+        b.kategori.toLowerCase().includes(query)
+      );
+
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7">Tidak ada data barang pada Daftar Barang.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = list.map((b) => {
+        let kondisi = 'AMAN';
+        if (b.stok_tersedia <= 0) {
+          kondisi = 'HABIS';
+        } else if (b.stok_tersedia <= b.stok_minimum) {
+          kondisi = 'MENIPIS';
+        }
+
+        return `
+          <tr>
+            <td><strong>${b.item_id}</strong></td>
+            <td>${b.nama_barang}</td>
+            <td>${b.kategori}</td>
+            <td>${formatRupiah(b.harga_satuan)} / ${b.satuan}</td>
+            <td><strong>${b.stok_tersedia}</strong> ${b.satuan}</td>
+            <td>${b.stok_minimum} ${b.satuan}</td>
+            <td><span class="status-tag st-${kondisi}">${kondisi}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderCatalog() {
+      const query = (document.getElementById('searchBarang').value || '').toLowerCase().trim();
+      const grid = document.getElementById('catalogGrid');
+
+      const filtered = appState.barang.filter((b) =>
+        b.nama_barang.toLowerCase().includes(query) ||
+        b.kategori.toLowerCase().includes(query) ||
+        b.item_id.toLowerCase().includes(query)
+      );
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '<div class="card">Barang tidak ditemukan atau berstatus nonaktif di Master_Barang.</div>';
+        return;
+      }
+
+      grid.innerHTML = filtered.map((b) => {
+        const qtyVal = appState.cart[b.item_id] || '';
+        let stockClass = '';
+        let stockLabel = `Stok tersedia: ${b.stok_tersedia} ${b.satuan}`;
+        if (b.stok_tersedia <= 0) {
+          stockClass = 'empty';
+          stockLabel = 'Stok habis';
+        } else if (b.stok_tersedia <= b.stok_minimum) {
+          stockClass = 'low';
+          stockLabel = `Stok menipis: ${b.stok_tersedia} ${b.satuan}`;
+        }
+
+        return `
+          <div class="item-card">
+            <div>
+              <span class="badge">${b.kategori} • ${b.item_id}</span>
+              <div class="item-title">${b.nama_barang}</div>
+              <div class="item-meta">Harga: <strong>${formatRupiah(b.harga_satuan)}</strong> / ${b.satuan}</div>
+              <div class="stock-pill ${stockClass}">${stockLabel}</div>
+              <div class="min-info">Batas stok minimum: ${b.stok_minimum} ${b.satuan}</div>
+            </div>
+            <div class="qty-row">
+              <span style="font-size:0.82rem; font-weight:600; color:var(--muted);">Jumlah Pesan</span>
+              <input
+                type="number"
+                class="qty-input"
+                min="0"
+                max="${b.stok_tersedia}"
+                value="${qtyVal}"
+                ${b.stok_tersedia <= 0 ? 'disabled' : ''}
+                placeholder="0"
+                onchange="setQty('${b.item_id}', this.value, ${b.stok_tersedia})"
+              />
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function setQty(itemId, val, maxStock) {
+      let num = parseInt(val, 10);
+      if (isNaN(num) || num <= 0) {
+        delete appState.cart[itemId];
+      } else {
+        if (num > maxStock) {
+          num = maxStock;
+          showAlert('Jumlah disesuaikan dengan batas stok tersedia.', 'error');
+        }
+        appState.cart[itemId] = num;
+      }
+      renderCatalog();
+      updateCartBar();
+    }
+
+    function updateCartBar() {
+      let jenis = 0;
+      let totalQty = 0;
+      let totalRp = 0;
+
+      Object.keys(appState.cart).forEach((itemId) => {
+        const qty = appState.cart[itemId];
+        const brg = appState.barang.find((b) => b.item_id === itemId);
+        if (brg && qty > 0) {
+          jenis += 1;
+          totalQty += qty;
+          totalRp += qty * brg.harga_satuan;
+        }
+      });
+
+      document.getElementById('cartSummaryText').textContent = `${jenis} jenis barang • ${totalQty} unit`;
+      document.getElementById('cartTotalText').textContent = formatRupiah(totalRp);
+      document.getElementById('submitOrderBtn').disabled = (jenis === 0);
+    }
+
+    async function submitOrder() {
+      const groupId = document.getElementById('selectedGroupId').value.trim();
+      const catatan = document.getElementById('catatanOrder').value;
+
+      if (!groupId) {
+        showAlert('Ketik lalu pilih nama kelompok terlebih dahulu sebelum mengirim pesanan.', 'error');
+        document.getElementById('groupSearchInput').focus();
+        return;
+      }
+
+      const items = Object.keys(appState.cart).map((item_id) => ({
+        item_id,
+        qty: appState.cart[item_id]
+      }));
+
+      const btn = document.getElementById('submitOrderBtn');
+      btn.disabled = true;
+      btn.textContent = 'Mengirim...';
+
+      try {
+        const res = await callGas('buatPesanan', [{ group_id: groupId, catatan, items }]);
+        btn.textContent = 'Kirim Pesanan';
+        if (res.success) {
+          appState.cart = {};
+          document.getElementById('catatanOrder').value = '';
+          document.getElementById('selectedGroupId').value = '';
+          document.getElementById('groupSearchInput').value = '';
+          showAlert(res.message, 'success');
+          loadData();
+        } else {
+          btn.disabled = false;
+          showAlert(res.message, 'error');
+        }
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = 'Kirim Pesanan';
+        showAlert('Terjadi kesalahan: ' + err.message, 'error');
+      }
+    }
+
+    function toggleSelectDoOrder(orderId, checked) {
+      if (checked) {
+        if (!appState.selectedDoOrderIds.includes(orderId)) {
+          appState.selectedDoOrderIds.push(orderId);
+        }
+      } else {
+        appState.selectedDoOrderIds = appState.selectedDoOrderIds.filter((id) => id !== orderId);
+      }
+      updateMultiDoButtonLabel();
+      syncMasterCheckboxState();
+    }
+
+    function syncMasterCheckboxState() {
+      const masterCb = document.getElementById('checkAllDiproses');
+      if (!masterCb) return;
+      const printableIds = (appState.orders || [])
+        .filter((o) => canOrderPrintDo(o))
+        .map((o) => o.order_id);
+      masterCb.checked = printableIds.length > 0 && printableIds.every((id) => appState.selectedDoOrderIds.includes(id));
+    }
+
+    function toggleSelectAllDiproses(checked) {
+      const printableIds = (appState.orders || [])
+        .filter((o) => canOrderPrintDo(o))
+        .map((o) => o.order_id);
+      if (checked) {
+        const merged = new Set([...(appState.selectedDoOrderIds || []), ...printableIds]);
+        appState.selectedDoOrderIds = Array.from(merged);
+      } else {
+        appState.selectedDoOrderIds = (appState.selectedDoOrderIds || []).filter((id) => !printableIds.includes(id));
+      }
+      renderOrdersTable();
+      updateMultiDoButtonLabel();
+    }
+
+    function renderOrdersTable() {
+      const tbody = document.getElementById('ordersTableBody');
+      if (!appState.orders || appState.orders.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8">Belum ada pesanan masuk.</td></tr>';
+        updateMultiDoButtonLabel();
+        return;
+      }
+
+      const busyIds = appState.processingOrderIds || [];
+
+      tbody.innerHTML = appState.orders.map((o) => {
+        const statusNorm = normalizeOrderStatus(o.status_order);
+        const stClass = 'st-' + statusNorm;
+        const canSelectDo = canOrderPrintDo(o);
+        const isChecked = appState.selectedDoOrderIds.includes(o.order_id) ? 'checked' : '';
+        const metrics = computeOrderMetrics(o);
+        const isBusy = busyIds.includes(o.order_id);
+
+        const checkboxCell = canSelectDo
+          ? `<input type="checkbox" ${isChecked} onchange="toggleSelectDoOrder('${o.order_id}', this.checked)" />`
+          : `<span style="color:var(--muted);">-</span>`;
+
+        let actions = '-';
+        if (isBusy) {
+          actions = `
+            <div class="action-group">
+              <button class="btn btn-sm btn-process" disabled>Memproses...</button>
+            </div>
+          `;
+        } else if (statusNorm === 'MENUNGGU') {
+          actions = `
+            <div class="action-group">
+              <button class="btn btn-sm btn-process" onclick="handleProcess('${o.order_id}', this)">Proses & Potong</button>
+              <button class="btn btn-sm btn-cancel" onclick="handleCancel('${o.order_id}')">Batal</button>
+            </div>
+          `;
+        } else if (statusNorm === 'DIPROSES') {
+          actions = `
+            <div class="action-group">
+              <button class="btn btn-sm btn-do" onclick="openDeliveryOrder('${o.order_id}')">Lihat DO</button>
+              <button class="btn btn-sm btn-cancel" onclick="handleCancel('${o.order_id}')">Batalkan</button>
+            </div>
+          `;
+        }
+
+        return `
+          <tr>
+            <td>${checkboxCell}</td>
+            <td><strong>${o.order_id}</strong></td>
+            <td>${o.waktu}</td>
+            <td>${o.nama_kelompok}</td>
+            <td>${metrics.itemCount} item (${metrics.qtyCount} qty)</td>
+            <td>${formatRupiah(metrics.nomCount)}</td>
+            <td><span class="status-tag ${stClass}">${statusNorm}</span></td>
+            <td>${actions}</td>
+          </tr>
+        `;
+      }).join('');
+
+      syncMasterCheckboxState();
+      updateMultiDoButtonLabel();
+    }
+
+    function applyOptimisticProcess(orderId, serverRes = {}) {
+      const target = (appState.orders || []).find((o) => o.order_id === orderId);
+      if (target) {
+        target.status_order = 'DIPROSES';
+        target.tanggal_proses = formatProsesDateLabel(serverRes.tanggal_proses || target.tanggal_proses || new Date());
+        target.petugas = serverRes.petugas || target.petugas || 'Admin Lab Manlog';
+        if (serverRes.do_number) target.do_number = serverRes.do_number;
+
+        const items = Array.isArray(target.items) ? target.items : [];
+        items.forEach((it) => {
+          const norm = normalizeLineItem(it);
+          const qtyUsed = norm.qtyClean;
+          const brgAdmin = (appState.allBarangAdmin || []).find(
+            (b) => String(b.item_id || '').trim().toUpperCase() === norm.item_id.toUpperCase()
+          );
+          if (brgAdmin && qtyUsed > 0) {
+            brgAdmin.stok_tersedia = Math.max(0, parseNum(brgAdmin.stok_tersedia) - qtyUsed);
+          }
+          const brgCatalog = (appState.barang || []).find(
+            (b) => String(b.item_id || '').trim().toUpperCase() === norm.item_id.toUpperCase()
+          );
+          if (brgCatalog && qtyUsed > 0) {
+            brgCatalog.stok_tersedia = Math.max(0, parseNum(brgCatalog.stok_tersedia) - qtyUsed);
+          }
+        });
+      }
+      renderOrdersTable();
+      renderAdminBarangTable();
+      renderCatalog();
+    }
+
+    async function handleProcess(orderId, btnEl) {
+      if (!appState.adminPin) {
+        lockAdmin();
+        showAlert('Masukkan PIN Admin terlebih dahulu.', 'error');
+        return;
+      }
+      if ((appState.processingOrderIds || []).includes(orderId)) return;
+
+      appState.processingOrderIds.push(orderId);
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.textContent = 'Memproses...';
+      } else {
+        renderOrdersTable();
+      }
+
+      try {
+        const res = await callGas('prosesPesanan', [orderId, 'Admin Lab Manlog', appState.adminPin]);
+        appState.processingOrderIds = appState.processingOrderIds.filter((id) => id !== orderId);
+
+        if (!res || !res.success) {
+          if (res && (res.message || '').toLowerCase().includes('pin')) lockAdmin();
+          renderOrdersTable();
+          showAlert((res && res.message) || 'Gagal memproses pesanan.', 'error');
+          return;
+        }
+
+        const resolvedOrderId = res.order_id || orderId;
+        applyOptimisticProcess(resolvedOrderId, res);
+        openDeliveryOrder(resolvedOrderId);
+        showAlert(res.message || 'Pesanan berhasil diproses dan stok terpotong.', 'success');
+
+        loadData();
+      } catch (err) {
+        appState.processingOrderIds = appState.processingOrderIds.filter((id) => id !== orderId);
+        renderOrdersTable();
+        showAlert('Terjadi kesalahan: ' + err.message, 'error');
+      }
+    }
+
+    async function handleCancel(orderId) {
+      if (!appState.adminPin) {
+        lockAdmin();
+        showAlert('Masukkan PIN Admin terlebih dahulu.', 'error');
+        return;
+      }
+      try {
+        const res = await callGas('batalkanPesanan', [orderId, 'Dibatalkan di Panel Admin', appState.adminPin]);
+        if (!res.success && (res.message || '').toLowerCase().includes('pin')) lockAdmin();
+        showAlert(res.message, res.success ? 'success' : 'error');
+        if (res.success) {
+          appState.selectedDoOrderIds = appState.selectedDoOrderIds.filter((id) => id !== orderId);
+          loadData();
+        }
+      } catch (err) {
+        showAlert(err.message, 'error');
+      }
+    }
+
+    function buildSingleDoHtml(orderObj) {
+      const listItems = Array.isArray(orderObj.items) ? orderObj.items : [];
+      const metrics = computeOrderMetrics(orderObj);
+      const statusNorm = normalizeOrderStatus(orderObj.status_order);
+
+      const itemsHtml = listItems.map((it, idx) => {
+        const norm = normalizeLineItem(it);
+        return `
+          <tr>
+            <td>${idx + 1}</td>
+            <td><strong>${norm.item_id}</strong></td>
+            <td>${norm.nama_barang}</td>
+            <td><strong>${norm.qtyClean}</strong></td>
+            <td>${norm.satuanClean}</td>
+            <td>${formatRupiah(norm.hargaClean)}</td>
+            <td>${formatRupiah(norm.subClean)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const penerimaSign = (orderObj.ketua_kelompok && orderObj.ketua_kelompok !== '-')
+        ? orderObj.ketua_kelompok
+        : orderObj.nama_kelompok;
+
+      const doNo = orderObj.do_number || ('DO-' + String(orderObj.order_id || '').replace(/^ORD-/, ''));
+      const tglProsesFormatted = formatProsesDateLabel(orderObj.tanggal_proses || new Date());
+
+      return `
+        <div class="doc-page-break">
+          <div class="do-header">
+            <div class="do-title-block">
+              <span class="badge" style="background:var(--accent-gradient); color:#fff; border:none;">DELIVERY ORDER (DO)</span>
+              <h2 style="font-size:1.22rem; color:var(--primary);">Surat Pengeluaran & Serah Terima Barang</h2>
+              <p style="font-size:0.82rem; color:var(--muted);">Lab Manajemen Logistik & Program PKK — SMKN 3 Bandung</p>
+            </div>
+            <div class="do-reg-box">
+              <div class="do-reg-row"><span>No. DO</span><strong>${doNo}</strong></div>
+              <div class="do-reg-row"><span>No. Order</span><strong>${orderObj.order_id}</strong></div>
+              <div class="do-reg-row"><span>Tgl Proses</span><strong>${tglProsesFormatted}</strong></div>
+            </div>
+          </div>
+
+          <div class="do-meta-grid">
+            <div>
+              <div style="font-size:0.74rem; font-weight:700; color:var(--accent-dark); margin-bottom:4px;">DATA PENERIMA (KELOMPOK PKK)</div>
+              <div><strong>Kelompok:</strong> ${orderObj.nama_kelompok} (${orderObj.group_id || '-'})</div>
+              <div><strong>Kelas:</strong> ${orderObj.kelas || '-'}</div>
+              <div><strong>Ketua Kelompok:</strong> ${orderObj.ketua_kelompok || '-'}</div>
+              <div><strong>Kontak WA:</strong> ${orderObj.kontak_wa || '-'}</div>
+            </div>
+            <div>
+              <div style="font-size:0.74rem; font-weight:700; color:var(--accent-dark); margin-bottom:4px;">INFORMASI PENGELUARAN GUDANG</div>
+              <div><strong>Diproses Oleh:</strong> ${orderObj.petugas || 'Admin Lab Manlog'}</div>
+              <div><strong>Status Order:</strong> ${statusNorm}</div>
+              <div><strong>Catatan:</strong> ${orderObj.catatan || '-'}</div>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>No</th>
+                  <th>ID Barang</th>
+                  <th>Nama Barang</th>
+                  <th>Qty</th>
+                  <th>Satuan</th>
+                  <th>Harga Satuan</th>
+                  <th>Subtotal</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${itemsHtml || '<tr><td colspan="7">Tidak ada rincian barang.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+
+          <div style="display:flex; justify-content:flex-end; margin-top:12px; font-size:0.92rem;">
+            <div style="text-align:right;">
+              <div>Total Kuantitas: <strong>${metrics.qtyCount}</strong> unit</div>
+              <div style="font-size:1.05rem; color:var(--accent-dark);">Total Nilai: <strong>${formatRupiah(metrics.nomCount)}</strong></div>
+            </div>
+          </div>
+
+          <div class="do-sign-grid">
+            <div>
+              <div>Petugas Lab Manlog</div>
+              <div class="sign-space"></div>
+              <div>(${orderObj.petugas || 'Admin Lab Manlog'})</div>
+            </div>
+            <div>
+              <div>Penerima / Ketua Kelompok</div>
+              <div class="sign-space"></div>
+              <div>(${penerimaSign})</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function openDeliveryOrder(orderId) {
+      if (!appState.adminPin) {
+        lockAdmin();
+        showAlert('Masukkan PIN Admin terlebih dahulu.', 'error');
+        return;
+      }
+
+      const found = (appState.orders || []).find((o) => o.order_id === orderId);
+      if (found) {
+        document.getElementById('printModalBody').innerHTML = buildSingleDoHtml(found);
+        document.getElementById('printModal').classList.add('show');
+        return;
+      }
+
+      showAlert('Memuat data Delivery Order...', 'success');
+      loadData();
+    }
+
+    function openMultiDeliveryOrder() {
+      if (!appState.adminPin) {
+        lockAdmin();
+        showAlert('Masukkan PIN Admin terlebih dahulu.', 'error');
+        return;
+      }
+
+      const ids = appState.selectedDoOrderIds || [];
+      if (ids.length === 0) {
+        showAlert('Centang minimal 1 pesanan pada antrean terlebih dahulu untuk mencetak DO.', 'error');
+        return;
+      }
+
+      const selectedOrders = (appState.orders || []).filter(
+        (o) => ids.includes(o.order_id) && canOrderPrintDo(o)
+      );
+
+      if (selectedOrders.length === 0) {
+        appState.selectedDoOrderIds = [];
+        renderOrdersTable();
+        showAlert('Pesanan terpilih tidak dapat dicetak DO.', 'error');
+        return;
+      }
+
+      document.getElementById('printModalBody').innerHTML = selectedOrders
+        .map((o) => buildSingleDoHtml(o))
+        .join('');
+      document.getElementById('printModal').classList.add('show');
+    }
+
+    function openPrintDaftarBarang() {
+      if (!appState.adminPin) {
+        lockAdmin();
+        showAlert('Masukkan PIN Admin terlebih dahulu.', 'error');
+        return;
+      }
+
+      const list = appState.allBarangAdmin || [];
+      let totalStok = 0;
+      let totalNilaiStok = 0;
+
+      const rowsHtml = list.map((b, idx) => {
+        const nilai = b.stok_tersedia * b.harga_satuan;
+        totalStok += b.stok_tersedia;
+        totalNilaiStok += nilai;
+
+        let kondisi = 'AMAN';
+        if (b.stok_tersedia <= 0) kondisi = 'HABIS';
+        else if (b.stok_tersedia <= b.stok_minimum) kondisi = 'MENIPIS';
+
+        return `
+          <tr>
+            <td>${idx + 1}</td>
+            <td><strong>${b.item_id}</strong></td>
+            <td>${b.nama_barang}</td>
+            <td>${b.kategori}</td>
+            <td>${formatRupiah(b.harga_satuan)} / ${b.satuan}</td>
+            <td><strong>${b.stok_tersedia}</strong> ${b.satuan}</td>
+            <td>${b.stok_minimum} ${b.satuan}</td>
+            <td>${formatRupiah(nilai)}</td>
+            <td><span class="status-tag st-${kondisi}">${kondisi}</span></td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('printModalBody').innerHTML = `
+        <div class="do-header">
+          <div class="do-title-block">
+            <span class="badge" style="background:var(--accent-gradient); color:#fff; border:none;">LAPORAN STOK GUDANG</span>
+            <h2 style="font-size:1.22rem; color:var(--primary);">Daftar Barang & Posisi Stok Lab Manlog</h2>
+            <p style="font-size:0.82rem; color:var(--muted);">Ninggal STok • Lab Manajemen Logistik SMKN 3 Bandung</p>
+          </div>
+          <div class="do-reg-box">
+            <div class="do-reg-row"><span>Tgl Cetak</span><strong>${getNowLabel()}</strong></div>
+            <div class="do-reg-row"><span>Jenis Barang</span><strong>${list.length} item</strong></div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>ID Barang</th>
+                <th>Nama Barang</th>
+                <th>Kategori</th>
+                <th>Harga</th>
+                <th>Stok Tersedia</th>
+                <th>Stok Min</th>
+                <th>Nilai Stok</th>
+                <th>Kondisi</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml || '<tr><td colspan="9">Belum ada data barang.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; margin-top:14px; font-size:0.92rem;">
+          <div style="text-align:right;">
+            <div>Total Unit Stok Tersedia: <strong>${totalStok}</strong></div>
+            <div style="font-size:1.05rem; color:var(--accent-dark);">Estimasi Total Nilai Stok: <strong>${formatRupiah(totalNilaiStok)}</strong></div>
+          </div>
+        </div>
+
+        <div class="do-sign-grid">
+          <div>
+            <div>Mengetahui, Ketua Program / Pembimbing</div>
+            <div class="sign-space"></div>
+            <div>(Yunan Nuryaman)</div>
+          </div>
+          <div>
+            <div>Petugas Inventaris Lab Manlog</div>
+            <div class="sign-space"></div>
+            <div>(Admin Lab Manlog)</div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('printModal').classList.add('show');
+    }
+
+    function openPrintRiwayatTransaksi() {
+      if (!appState.adminPin) {
+        lockAdmin();
+        showAlert('Masukkan PIN Admin terlebih dahulu.', 'error');
+        return;
+      }
+
+      const mutList = appState.mutations || [];
+      const rowsHtml = mutList.map((m, idx) => {
+        const signQty = m.qty_perubahan > 0 ? `+${m.qty_perubahan}` : `${m.qty_perubahan}`;
+        return `
+          <tr>
+            <td>${idx + 1}</td>
+            <td>${m.waktu}</td>
+            <td><strong>${m.ref_id || m.mutation_id}</strong></td>
+            <td>${m.item_id} — ${m.nama_barang}</td>
+            <td>${m.jenis_mutasi}</td>
+            <td><strong>${signQty}</strong></td>
+            <td>${m.stok_sebelum} &rarr; <strong>${m.stok_sesudah}</strong></td>
+            <td>${m.keterangan}</td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('printModalBody').innerHTML = `
+        <div class="do-header">
+          <div class="do-title-block">
+            <span class="badge" style="background:var(--accent-gradient); color:#fff; border:none;">KARTU MUTASI & AUDIT</span>
+            <h2 style="font-size:1.22rem; color:var(--primary);">Riwayat Transaksi & Mutasi Stok</h2>
+            <p style="font-size:0.82rem; color:var(--muted);">Ninggal STok • Lab Manajemen Logistik SMKN 3 Bandung</p>
+          </div>
+          <div class="do-reg-box">
+            <div class="do-reg-row"><span>Tgl Cetak</span><strong>${getNowLabel()}</strong></div>
+            <div class="do-reg-row"><span>Total Mutasi</span><strong>${mutList.length} baris</strong></div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>Waktu</th>
+                <th>Referensi</th>
+                <th>Barang</th>
+                <th>Jenis</th>
+                <th>Perubahan</th>
+                <th>Stok (Sblm &rarr; Ssdh)</th>
+                <th>Keterangan</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml || '<tr><td colspan="8">Belum ada riwayat mutasi stok.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="do-sign-grid">
+          <div>
+            <div>Mengetahui, Ketua Program / Pembimbing</div>
+            <div class="sign-space"></div>
+            <div>(Yunan Nuryaman)</div>
+          </div>
+          <div>
+            <div>Petugas Lab Manlog</div>
+            <div class="sign-space"></div>
+            <div>(Admin Lab Manlog)</div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('printModal').classList.add('show');
+    }
+
+    function closePrintModal() {
+      document.getElementById('printModal').classList.remove('show');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      syncAdminGateUI();
+      updateMultiDoButtonLabel();
+      loadData();
+    });
+  </script>
+</body>
+</html>
