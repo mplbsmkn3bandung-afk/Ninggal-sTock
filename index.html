@@ -1950,6 +1950,52 @@
       updateMultiDoButtonLabel();
       loadData();
     });
+    /* ==========================================================================
+   AUTO-SYNC AMAN PANEL ADMIN (MEMANGGIL loadData() BAWAAN)
+   ========================================================================== */
+(function () {
+  const AUTO_SYNC_INTERVAL_MS = 12000; // 12 detik
+  let autoSyncEnabled = true;
+  let isSyncing = false;
+
+  function isEditingOrModalOpen() {
+    const active = document.activeElement;
+    if (active && ['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName)) {
+      return true;
+    }
+    const openModal = document.querySelector('.modal.show, .modal.open, .modal.active');
+    if (openModal && window.getComputedStyle(openModal).display !== 'none') {
+      return true;
+    }
+    return false;
+  }
+
+  async function triggerSafeSync() {
+    if (!autoSyncEnabled || isSyncing) return;
+    if (document.visibilityState !== 'visible') return;
+    if (isEditingOrModalOpen()) return;
+    if (typeof loadData !== 'function') return;
+
+    isSyncing = true;
+    try {
+      await loadData();
+    } catch (e) {
+      // Biarkan alur aplikasi tetap berjalan normal bila koneksi sedang jeda
+    } finally {
+      isSyncing = false;
+    }
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      triggerSafeSync();
+    }
+  });
+
+  window.addEventListener('DOMContentLoaded', () => {
+    window.setInterval(triggerSafeSync, AUTO_SYNC_INTERVAL_MS);
+  });
+})();
   </script>
 </body>
 </html>
