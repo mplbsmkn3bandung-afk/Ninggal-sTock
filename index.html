@@ -2203,6 +2203,156 @@
     applyStickyHeaderAndRefresh();
   }
 })();
+    /* ==========================================================================
+   STICKY HEADER / TAB & TOMBOL REFRESH RINGKAS (SEMBUNYI SAAT ORDER KELOMPOK)
+   ========================================================================== */
+(function () {
+  if (window.__ninggalStickyNavInit) return;
+  window.__ninggalStickyNavInit = true;
+
+  function isElementVisible(el) {
+    if (!el) return false;
+    const style = window.getComputedStyle(el);
+    if (style.display === 'none' || style.visibility === 'hidden' || parseFloat(style.opacity) === 0) {
+      return false;
+    }
+    const rect = el.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0;
+  }
+
+  function isGroupOrderActive() {
+    // 1. Cek langsung apakah tombol "Kirim Pesanan" sedang terlihat di layar
+    const allButtons = Array.from(document.querySelectorAll('button, a, div[role="button"]'));
+    const hasVisibleSendOrderBtn = allButtons.some((el) => {
+      const t = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      return /^kirim pesanan$/i.test(t) && isElementVisible(el);
+    });
+    if (hasVisibleSendOrderBtn) return true;
+
+    // 2. Cek apakah bagian khas Panel Admin sedang terlihat
+    const adminMarkers = ['Simpan Barang Masuk', 'Antrean Pesanan Masuk', 'Cetak DO Terpilih'];
+    const adminVisible = Array.from(document.querySelectorAll('section, div, main')).some((el) => {
+      const txt = el.textContent || '';
+      const hasMarker = adminMarkers.some((m) => txt.includes(m));
+      if (!hasMarker) return false;
+      const rect = el.getBoundingClientRect();
+      return rect.height > 60 && isElementVisible(el);
+    });
+    if (adminVisible) return false;
+
+    // 3. Cek apakah teks "Pemesanan Barang" atau "Cari & Pilih Kelompok" terlihat
+    const bodyText = document.body ? document.body.innerText || '' : '';
+    return /Pemesanan Barang|Cari & Pilih Kelompok/i.test(bodyText);
+  }
+
+  function updateQuickRefreshVisibility() {
+    const btn = document.getElementById('ninggalMobileQuickRefresh');
+    if (!btn) return;
+    if (window.innerWidth > 768 || isGroupOrderActive()) {
+      btn.style.setProperty('display', 'none', 'important');
+    } else {
+      btn.style.setProperty('display', 'inline-flex', 'important');
+    }
+  }
+
+  function applyStickyHeaderAndRefresh() {
+    if (!document.getElementById('ninggalStickyStyles')) {
+      const style = document.createElement('style');
+      style.id = 'ninggalStickyStyles';
+      style.textContent = `
+        .ninggal-sticky-top {
+          position: sticky !important;
+          top: 0 !important;
+          z-index: 990 !important;
+          background: #ffffff !important;
+          box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08) !important;
+        }
+        #ninggalMobileQuickRefresh {
+          position: fixed;
+          right: 14px;
+          bottom: 18px;
+          z-index: 995;
+          display: none;
+          align-items: center;
+          gap: 6px;
+          padding: 9px 13px;
+          border: none;
+          border-radius: 999px;
+          background: #ea580c;
+          color: #ffffff;
+          font-size: 12px;
+          font-weight: 700;
+          box-shadow: 0 6px 18px rgba(234, 88, 12, 0.32);
+          cursor: pointer;
+        }
+      `;
+      document.head.appendChild(style);
+    }
+
+    const allEls = Array.from(document.querySelectorAll('header, nav, div, section'));
+    const navContainer = allEls.find((el) => {
+      const txt = el.textContent || '';
+      const hasBrand = txt.includes('Ninggal STok');
+      const hasTabs = txt.includes('Order Kelompok') && txt.includes('Panel Admin');
+      const rect = el.getBoundingClientRect();
+      return hasBrand && hasTabs && rect.height > 0 && rect.height < 180;
+    });
+
+    if (navContainer) {
+      navContainer.classList.add('ninggal-sticky-top');
+    }
+
+    if (!document.getElementById('ninggalMobileQuickRefresh')) {
+      const btn = document.createElement('button');
+      btn.id = 'ninggalMobileQuickRefresh';
+      btn.type = 'button';
+      btn.textContent = 'Refresh';
+      btn.title = 'Perbarui data pesanan & stok';
+
+      btn.addEventListener('click', async function () {
+        const prevText = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'Memuat...';
+        try {
+          if (typeof loadData === 'function') {
+            await loadData();
+          } else {
+            const refreshBtn = Array.from(document.querySelectorAll('button')).find(
+              (b) => (b.textContent || '').trim() === 'Refresh Data'
+            );
+            if (refreshBtn) refreshBtn.click();
+          }
+        } catch (e) {
+          // Biarkan alur tetap aman jika koneksi sedang jeda
+        } finally {
+          btn.disabled = false;
+          btn.textContent = prevText;
+          updateQuickRefreshVisibility();
+        }
+      });
+
+      document.body.appendChild(btn);
+    }
+
+    updateQuickRefreshVisibility();
+
+    if (!window.__ninggalQuickRefreshWatcherBound) {
+      window.__ninggalQuickRefreshWatcherBound = true;
+      window.addEventListener('resize', updateQuickRefreshVisibility);
+      window.addEventListener('hashchange', updateQuickRefreshVisibility);
+      document.addEventListener('click', function () {
+        setTimeout(updateQuickRefreshVisibility, 80);
+      });
+      window.setInterval(updateQuickRefreshVisibility, 1000);
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', applyStickyHeaderAndRefresh);
+  } else {
+    applyStickyHeaderAndRefresh();
+  }
+})();
   </script>
 </body>
 </html>
