@@ -1996,6 +1996,82 @@
     window.setInterval(triggerSafeSync, AUTO_SYNC_INTERVAL_MS);
   });
 })();
+    /* ==========================================================================
+   NOTIFIKASI MENGAMBANG (TOAST) SAAT KIRIM PESANAN DI HP & PC
+   ========================================================================== */
+(function () {
+  function showOrderToast(message, isError = false) {
+    if (!message) return;
+    let toast = document.getElementById('ninggalOrderToast');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'ninggalOrderToast';
+      toast.setAttribute('role', 'status');
+      toast.setAttribute('aria-live', 'polite');
+      toast.style.cssText = [
+        'position:fixed',
+        'top:68px',
+        'left:50%',
+        'transform:translateX(-50%) translateY(-12px)',
+        'max-width:92vw',
+        'width:max-content',
+        'z-index:2147483647',
+        'padding:12px 16px',
+        'border-radius:12px',
+        'font-size:13px',
+        'font-weight:600',
+        'line-height:1.35',
+        'text-align:center',
+        'box-shadow:0 8px 24px rgba(15,23,42,0.18)',
+        'opacity:0',
+        'pointer-events:none',
+        'transition:opacity 0.22s ease, transform 0.22s ease'
+      ].join(';');
+      document.body.appendChild(toast);
+    }
+
+    toast.style.background = isError ? '#fef2f2' : '#ecfdf5';
+    toast.style.color = isError ? '#991b1b' : '#065f46';
+    toast.style.border = isError ? '1px solid #fca5a5' : '1px solid #6ee7b7';
+    toast.textContent = message;
+
+    requestAnimationFrame(() => {
+      toast.style.opacity = '1';
+      toast.style.transform = 'translateX(-50%) translateY(0)';
+    });
+
+    clearTimeout(window.__ninggalOrderToastTimer);
+    window.__ninggalOrderToastTimer = setTimeout(() => {
+      toast.style.opacity = '0';
+      toast.style.transform = 'translateX(-50%) translateY(-12px)';
+    }, 3600);
+  }
+
+  // Ekspos ke global bila ingin dipanggil langsung dari fungsi submit pesanan
+  window.showOrderToast = showOrderToast;
+
+  // Pantau elemen notifikasi bawaan jika teksnya berubah saat kirim pesanan
+  window.addEventListener('DOMContentLoaded', () => {
+    const observer = new MutationObserver((mutations) => {
+      for (const m of mutations) {
+        const target = m.target.nodeType === 1 ? m.target : m.target.parentElement;
+        if (!target || target.id === 'ninggalOrderToast') continue;
+        const txt = (target.textContent || '').trim();
+        if (/berhasil.*kirim|pesanan.*terkirim|order.*berhasil/i.test(txt)) {
+          showOrderToast(txt, false);
+        } else if (/gagal.*kirim|error|gagal memproses/i.test(txt)) {
+          showOrderToast(txt, true);
+        }
+      }
+    });
+
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true
+    });
+  });
+})();
   </script>
 </body>
 </html>
