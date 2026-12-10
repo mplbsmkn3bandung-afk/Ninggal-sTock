@@ -2221,6 +2221,99 @@
     initStickyAndAdminRefresh();
   }
 })();
+    /* ==========================================================================
+   FORMAT RINGKAS KOLOM WAKTU (HARI, TANGGAL & JAM) DI ANTREAN PESANAN
+   ========================================================================== */
+(function () {
+  if (window.__ninggalCompactTimeInit) return;
+  window.__ninggalCompactTimeInit = true;
+
+  const HARI_ID = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+  const BULAN_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'];
+
+  function formatCompactDateTime(rawText) {
+    if (!rawText) return rawText;
+    const clean = String(rawText).trim();
+    if (!clean) return clean;
+
+    // Jika sudah berbentuk ringkas seperti "Kam, 10 Des 2026 • 06:57", biarkan saja
+    if (/^(Sen|Sel|Rab|Kam|Jum|Sab|Min),\s+\d{1,2}\s+[A-Za-z]{3}\s+\d{4}/i.test(clean) && !/GMT/i.test(clean)) {
+      return clean;
+    }
+
+    const parsed = new Date(clean);
+    if (!Number.isNaN(parsed.getTime())) {
+      const hari = HARI_ID[parsed.getDay()];
+      const tgl = String(parsed.getDate()).padStart(2, '0');
+      const bln = BULAN_ID[parsed.getMonth()];
+      const thn = parsed.getFullYear();
+      const jam = String(parsed.getHours()).padStart(2, '0');
+      const menit = String(parsed.getMinutes()).padStart(2, '0');
+      return `${hari}, ${tgl} ${bln} ${thn} • ${jam}:${menit}`;
+    }
+
+    // Cadangan bila string formatnya sedikit berbeda (misal "Thu Dec 10 2026 06:57:00 GMT+0700...")
+    const match = clean.match(/([A-Za-z]{3})\s+([A-Za-z]{3})\s+(\d{1,2})\s+(\d{4})\s+(\d{2}:\d{2})/);
+    if (match) {
+      const mapDay = { Sun: 'Min', Mon: 'Sen', Tue: 'Sel', Wed: 'Rab', Thu: 'Kam', Fri: 'Jum', Sat: 'Sab' };
+      const mapMon = {
+        Jan: 'Jan', Feb: 'Feb', Mar: 'Mar', Apr: 'Apr', May: 'Mei', Jun: 'Jun',
+        Jul: 'Jul', Aug: 'Agt', Sep: 'Sep', Oct: 'Okt', Nov: 'Nov', Dec: 'Des'
+      };
+      const d = mapDay[match[1]] || match[1];
+      const m = mapMon[match[2]] || match[2];
+      const dayNum = String(match[3]).padStart(2, '0');
+      return `${d}, ${dayNum} ${m} ${match[4]} • ${match[5]}`;
+    }
+
+    return clean;
+  }
+
+  function applyCompactOrderTimes() {
+    const tables = Array.from(document.querySelectorAll('table'));
+    tables.forEach((table) => {
+      const headers = Array.from(table.querySelectorAll('thead th')).map((th) =>
+        (th.textContent || '').trim().toLowerCase()
+      );
+      const waktuIdx = headers.findIndex((h) => h === 'waktu');
+      if (waktuIdx === -1) return;
+
+      const rows = Array.from(table.querySelectorAll('tbody tr'));
+      rows.forEach((tr) => {
+        const cells = tr.querySelectorAll('td');
+        const cell = cells[waktuIdx];
+        if (!cell) return;
+
+        // Simpan teks asli di data-attr agar tidak diproses ulang berulang kali dengan salah
+        if (!cell.dataset.rawTime) {
+          cell.dataset.rawTime = (cell.textContent || '').trim();
+        }
+        const formatted = formatCompactDateTime(cell.dataset.rawTime);
+        if (cell.textContent !== formatted) {
+          cell.textContent = formatted;
+          cell.style.whiteSpace = 'nowrap';
+        }
+      });
+    });
+  }
+
+  function initCompactTimeWatcher() {
+    applyCompactOrderTimes();
+    const observer = new MutationObserver(() => {
+      applyCompactOrderTimes();
+    });
+    if (document.body) {
+      observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+    }
+    window.setInterval(applyCompactOrderTimes, 1500);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initCompactTimeWatcher);
+  } else {
+    initCompactTimeWatcher();
+  }
+})();
   </script>
 </body>
 </html>
