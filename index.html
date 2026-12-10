@@ -2468,16 +2468,17 @@
     initMobileCardTables();
   }
 })();
-  /* ==========================================================================
-   PENGAMAN PIN PANEL ADMIN (PIN: 1234)
+ /* ==========================================================================
+   MODAL PIN PANEL ADMIN (1234) -> LANGSUNG MASUK FITUR PANEL ADMIN
    ========================================================================== */
 (function () {
   if (window.__ninggalAdminPinInit) return;
   window.__ninggalAdminPinInit = true;
 
   const ADMIN_PIN = '1234';
-  const AUTH_KEY = 'ninggal_admin_pin_unlocked_v1';
+  const AUTH_KEY = 'ninggal_admin_pin_unlocked_v2';
   let isPromptOpen = false;
+  let isBypassingAuth = false;
 
   function isUnlocked() {
     try {
@@ -2503,34 +2504,60 @@
       const t = (el.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
       return t === 'order kelompok';
     });
-    if (orderBtn) {
-      orderBtn.click();
+    if (orderBtn) orderBtn.click();
+  }
+
+  function isElementActuallyVisible(el) {
+    if (!el) return false;
+    const cs = window.getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) {
+      return false;
+    }
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  }
+
+  // Jika form autentikasi bawaan muncul setelah PIN modal benar, selesaikan otomatis
+  function tryAutoSubmitNativeAuthForm() {
+    if (!isUnlocked()) return;
+    const pinInput = Array.from(document.querySelectorAll('input')).find((inp) => {
+      const ph = (inp.getAttribute('placeholder') || '').toLowerCase();
+      return ph.includes('pin') && isElementActuallyVisible(inp);
+    });
+    const submitBtn = Array.from(document.querySelectorAll('button')).find((btn) => {
+      const txt = (btn.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+      return (txt === 'masuk admin' || txt.includes('masuk admin')) && isElementActuallyVisible(btn);
+    });
+
+    if (pinInput && submitBtn) {
+      isBypassingAuth = true;
+      const nativeSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set;
+      if (nativeSetter) {
+        nativeSetter.call(pinInput, ADMIN_PIN);
+      } else {
+        pinInput.value = ADMIN_PIN;
+      }
+      pinInput.dispatchEvent(new Event('input', { bubbles: true }));
+      pinInput.dispatchEvent(new Event('change', { bubbles: true }));
+
+      setTimeout(() => {
+        submitBtn.click();
+        setTimeout(() => {
+          isBypassingAuth = false;
+        }, 250);
+      }, 40);
     }
   }
 
-  function isAdminViewCurrentlyShown() {
-    const markers = [
-      'MODE ADMIN AKTIF',
-      'Input Barang Masuk / Barang Baru',
-      'Antrean Pesanan Masuk',
-      'Cetak DO Terpilih',
-      'Kunci Admin'
-    ];
-    return Array.from(document.querySelectorAll('section, div, main')).some((el) => {
-      const cs = window.getComputedStyle(el);
-      if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) {
-        return false;
-      }
-      const r = el.getBoundingClientRect();
-      if (r.height < 60) return false;
-      const txt = el.innerText || el.textContent || '';
-      if (txt.length > 5000) return false;
-      return markers.some((m) => txt.includes(m));
+  function hasNativeAuthPromptVisible() {
+    return Array.from(document.querySelectorAll('input')).some((inp) => {
+      const ph = (inp.getAttribute('placeholder') || '').toLowerCase();
+      return ph.includes('pin') && isElementActuallyVisible(inp);
     });
   }
 
   function openPinModal() {
-    if (isUnlocked() || isPromptOpen) return;
+    if (isUnlocked() || isPromptOpen || isBypassingAuth) return;
     isPromptOpen = true;
 
     let overlay = document.getElementById('ninggalPinOverlay');
@@ -2541,8 +2568,8 @@
         'position:fixed',
         'inset:0',
         'z-index:99999',
-        'background:rgba(15,23,42,0.62)',
-        'backdrop-filter:blur(3px)',
+        'background:rgba(15,23,42,0.58)',
+        'backdrop-filter:blur(2px)',
         'display:flex',
         'align-items:center',
         'justify-content:center',
@@ -2551,10 +2578,10 @@
 
       overlay.innerHTML = `
         <div style="width:100%;max-width:340px;background:#ffffff;border-radius:16px;padding:20px;box-shadow:0 20px 45px rgba(0,0,0,0.25);font-family:inherit;">
-          <div style="font-size:16px;font-weight:700;color:#0f172a;margin-bottom:6px;">Akses Panel Admin</div>
+          <div style="font-size:16px;font-weight:700;color:#0f172a;margin-bottom:4px;">Akses Panel Admin</div>
           <div style="font-size:12.5px;color:#475569;margin-bottom:14px;">Masukkan PIN 4 digit untuk membuka Panel Admin.</div>
           <input id="ninggalPinInput" type="password" inputmode="numeric" maxlength="6" placeholder="Ketik PIN (4 digit)" autocomplete="off"
-            style="width:100%;box-sizing:border-box;padding:11px 12px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:16px;letter-spacing:4px;text-align:center;outline:none;margin-bottom:8px;" />
+            style="width:100%;box-sizing:border-box;padding:11px 12px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:15px;letter-spacing:3px;text-align:center;outline:none;margin-bottom:8px;" />
           <div id="ninggalPinError" style="min-height:18px;font-size:12px;color:#dc2626;margin-bottom:10px;"></div>
           <div style="display:flex;gap:8px;justify-content:flex-end;">
             <button id="ninggalPinCancel" type="button"
@@ -2594,6 +2621,7 @@
       if (val === ADMIN_PIN) {
         setUnlocked(true);
         closeOverlay();
+        tryAutoSubmitNativeAuthForm();
       } else {
         if (errEl) errEl.textContent = 'PIN salah. Silakan coba lagi.';
         if (input) {
@@ -2616,13 +2644,6 @@
     };
   }
 
-  function guardAdminAccess() {
-    if (isUnlocked()) return;
-    if (isAdminViewCurrentlyShown()) {
-      openPinModal();
-    }
-  }
-
   document.addEventListener(
     'click',
     function (e) {
@@ -2636,21 +2657,28 @@
         return;
       }
 
-      if (label === 'panel admin' && !isUnlocked()) {
-        setTimeout(openPinModal, 60);
+      if (label === 'panel admin') {
+        if (!isUnlocked()) {
+          setTimeout(openPinModal, 50);
+        } else {
+          setTimeout(tryAutoSubmitNativeAuthForm, 50);
+        }
       }
     },
     true
   );
 
   const observer = new MutationObserver(() => {
-    guardAdminAccess();
+    if (isUnlocked()) {
+      tryAutoSubmitNativeAuthForm();
+    } else if (hasNativeAuthPromptVisible() && !isBypassingAuth) {
+      openPinModal();
+    }
   });
 
   if (document.body) {
     observer.observe(document.body, { childList: true, subtree: true, attributes: true });
   }
-  window.setInterval(guardAdminAccess, 600);
 })();
   </script>
 </body>
