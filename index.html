@@ -2468,6 +2468,190 @@
     initMobileCardTables();
   }
 })();
+  /* ==========================================================================
+   PENGAMAN PIN PANEL ADMIN (PIN: 1234)
+   ========================================================================== */
+(function () {
+  if (window.__ninggalAdminPinInit) return;
+  window.__ninggalAdminPinInit = true;
+
+  const ADMIN_PIN = '1234';
+  const AUTH_KEY = 'ninggal_admin_pin_unlocked_v1';
+  let isPromptOpen = false;
+
+  function isUnlocked() {
+    try {
+      return sessionStorage.getItem(AUTH_KEY) === '1';
+    } catch (e) {
+      return window.__ninggalAdminUnlocked === true;
+    }
+  }
+
+  function setUnlocked(val) {
+    window.__ninggalAdminUnlocked = !!val;
+    try {
+      if (val) {
+        sessionStorage.setItem(AUTH_KEY, '1');
+      } else {
+        sessionStorage.removeItem(AUTH_KEY);
+      }
+    } catch (e) {}
+  }
+
+  function switchToOrderKelompok() {
+    const orderBtn = Array.from(document.querySelectorAll('button, a, div[role="button"]')).find((el) => {
+      const t = (el.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+      return t === 'order kelompok';
+    });
+    if (orderBtn) {
+      orderBtn.click();
+    }
+  }
+
+  function isAdminViewCurrentlyShown() {
+    const markers = [
+      'MODE ADMIN AKTIF',
+      'Input Barang Masuk / Barang Baru',
+      'Antrean Pesanan Masuk',
+      'Cetak DO Terpilih',
+      'Kunci Admin'
+    ];
+    return Array.from(document.querySelectorAll('section, div, main')).some((el) => {
+      const cs = window.getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) {
+        return false;
+      }
+      const r = el.getBoundingClientRect();
+      if (r.height < 60) return false;
+      const txt = el.innerText || el.textContent || '';
+      if (txt.length > 5000) return false;
+      return markers.some((m) => txt.includes(m));
+    });
+  }
+
+  function openPinModal() {
+    if (isUnlocked() || isPromptOpen) return;
+    isPromptOpen = true;
+
+    let overlay = document.getElementById('ninggalPinOverlay');
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.id = 'ninggalPinOverlay';
+      overlay.style.cssText = [
+        'position:fixed',
+        'inset:0',
+        'z-index:99999',
+        'background:rgba(15,23,42,0.62)',
+        'backdrop-filter:blur(3px)',
+        'display:flex',
+        'align-items:center',
+        'justify-content:center',
+        'padding:16px'
+      ].join(';');
+
+      overlay.innerHTML = `
+        <div style="width:100%;max-width:340px;background:#ffffff;border-radius:16px;padding:20px;box-shadow:0 20px 45px rgba(0,0,0,0.25);font-family:inherit;">
+          <div style="font-size:16px;font-weight:700;color:#0f172a;margin-bottom:6px;">Akses Panel Admin</div>
+          <div style="font-size:12.5px;color:#475569;margin-bottom:14px;">Masukkan PIN 4 digit untuk membuka Panel Admin.</div>
+          <input id="ninggalPinInput" type="password" inputmode="numeric" maxlength="6" placeholder="Ketik PIN (4 digit)" autocomplete="off"
+            style="width:100%;box-sizing:border-box;padding:11px 12px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:16px;letter-spacing:4px;text-align:center;outline:none;margin-bottom:8px;" />
+          <div id="ninggalPinError" style="min-height:18px;font-size:12px;color:#dc2626;margin-bottom:10px;"></div>
+          <div style="display:flex;gap:8px;justify-content:flex-end;">
+            <button id="ninggalPinCancel" type="button"
+              style="padding:9px 14px;border-radius:10px;border:1px solid #cbd5e1;background:#f8fafc;color:#334155;font-size:13px;font-weight:600;cursor:pointer;">Batal</button>
+            <button id="ninggalPinSubmit" type="button"
+              style="padding:9px 16px;border-radius:10px;border:none;background:#ea580c;color:#ffffff;font-size:13px;font-weight:700;cursor:pointer;">Buka Panel</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+    }
+
+    overlay.style.display = 'flex';
+    const input = document.getElementById('ninggalPinInput');
+    const errEl = document.getElementById('ninggalPinError');
+    const cancelBtn = document.getElementById('ninggalPinCancel');
+    const submitBtn = document.getElementById('ninggalPinSubmit');
+
+    if (errEl) errEl.textContent = '';
+    if (input) {
+      input.value = '';
+      setTimeout(() => input.focus(), 50);
+    }
+
+    function closeOverlay() {
+      isPromptOpen = false;
+      overlay.style.display = 'none';
+    }
+
+    function handleCancel() {
+      closeOverlay();
+      switchToOrderKelompok();
+    }
+
+    function handleVerify() {
+      const val = (input ? input.value : '').trim();
+      if (val === ADMIN_PIN) {
+        setUnlocked(true);
+        closeOverlay();
+      } else {
+        if (errEl) errEl.textContent = 'PIN salah. Silakan coba lagi.';
+        if (input) {
+          input.value = '';
+          input.focus();
+        }
+      }
+    }
+
+    cancelBtn.onclick = handleCancel;
+    submitBtn.onclick = handleVerify;
+    input.onkeydown = function (e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        handleVerify();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        handleCancel();
+      }
+    };
+  }
+
+  function guardAdminAccess() {
+    if (isUnlocked()) return;
+    if (isAdminViewCurrentlyShown()) {
+      openPinModal();
+    }
+  }
+
+  document.addEventListener(
+    'click',
+    function (e) {
+      const target = e.target.closest('button, a, div[role="button"]');
+      if (!target) return;
+      const label = (target.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+
+      if (label.includes('kunci admin') || label === 'kunci') {
+        setUnlocked(false);
+        switchToOrderKelompok();
+        return;
+      }
+
+      if (label === 'panel admin' && !isUnlocked()) {
+        setTimeout(openPinModal, 60);
+      }
+    },
+    true
+  );
+
+  const observer = new MutationObserver(() => {
+    guardAdminAccess();
+  });
+
+  if (document.body) {
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true });
+  }
+  window.setInterval(guardAdminAccess, 600);
+})();
   </script>
 </body>
 </html>
