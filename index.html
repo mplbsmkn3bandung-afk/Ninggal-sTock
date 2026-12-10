@@ -2314,6 +2314,136 @@
     initCompactTimeWatcher();
   }
 })();
+  /* ==========================================================================
+   TAMPILAN UTUH TANPA SWIPE SAMPING (MOBILE CARD VIEW) UNTUK TABEL ADMIN
+   ========================================================================== */
+(function () {
+  if (window.__ninggalMobileCardTablesInit) return;
+  window.__ninggalMobileCardTablesInit = true;
+
+  function applyMobileCardLabels() {
+    const tables = Array.from(document.querySelectorAll('table'));
+    tables.forEach((table) => {
+      const ths = Array.from(table.querySelectorAll('thead th'));
+      if (!ths.length) return;
+
+      const headers = ths.map((th) => (th.textContent || '').replace(/\s+/g, ' ').trim());
+      const rows = Array.from(table.querySelectorAll('tbody tr'));
+
+      rows.forEach((tr) => {
+        const tds = Array.from(tr.querySelectorAll('td'));
+        if (tds.length <= 1) return; // lewati baris kosong seperti "Belum ada pesanan masuk"
+
+        tr.classList.add('ninggal-mobile-row');
+        tds.forEach((td, idx) => {
+          const label = headers[idx] || '';
+          if (label) {
+            td.setAttribute('data-label', label);
+          } else {
+            td.setAttribute('data-label', 'Pilih');
+          }
+          td.classList.add('ninggal-mobile-cell');
+        });
+      });
+    });
+  }
+
+  function injectMobileCardStyles() {
+    if (document.getElementById('ninggalMobileCardStyles')) return;
+
+    const style = document.createElement('style');
+    style.id = 'ninggalMobileCardStyles';
+    style.textContent = `
+      @media (max-width: 768px) {
+        table.ninggal-mobile-card-table {
+          width: 100% !important;
+          min-width: 0 !important;
+          border-collapse: separate !important;
+          border-spacing: 0 10px !important;
+        }
+        table thead {
+          display: none !important;
+        }
+        table tbody tr.ninggal-mobile-row {
+          display: block !important;
+          background: #ffffff !important;
+          border: 1px solid #e5e7eb !important;
+          border-radius: 12px !important;
+          padding: 10px 12px !important;
+          margin-bottom: 10px !important;
+          box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04) !important;
+        }
+        table tbody td.ninggal-mobile-cell {
+          display: flex !important;
+          justify-content: space-between !important;
+          align-items: center !important;
+          gap: 10px !important;
+          padding: 6px 0 !important;
+          border: none !important;
+          border-bottom: 1px dashed #f1f5f9 !important;
+          text-align: right !important;
+          white-space: normal !important;
+          word-break: break-word !important;
+          font-size: 12.5px !important;
+        }
+        table tbody td.ninggal-mobile-cell:last-child {
+          border-bottom: none !important;
+          padding-bottom: 2px !important;
+        }
+        table tbody td.ninggal-mobile-cell::before {
+          content: attr(data-label);
+          font-weight: 700;
+          color: #475569;
+          text-align: left !important;
+          flex: 0 0 auto;
+          font-size: 11.5px;
+        }
+        table tbody td.ninggal-mobile-cell[data-label="Pilih"] {
+          justify-content: flex-start !important;
+        }
+        table tbody td.ninggal-mobile-cell[data-label="Pilih"]::before {
+          content: "Pilih Pesanan";
+          margin-right: 10px;
+        }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function markTargetTables() {
+    const tables = Array.from(document.querySelectorAll('table'));
+    tables.forEach((table) => {
+      const headersText = (table.textContent || '').toLowerCase();
+      if (
+        headersText.includes('order id') ||
+        headersText.includes('id barang') ||
+        headersText.includes('nama barang')
+      ) {
+        table.classList.add('ninggal-mobile-card-table');
+      }
+    });
+    applyMobileCardLabels();
+  }
+
+  function initMobileCardTables() {
+    injectMobileCardStyles();
+    markTargetTables();
+
+    const observer = new MutationObserver(() => {
+      markTargetTables();
+    });
+    if (document.body) {
+      observer.observe(document.body, { childList: true, subtree: true });
+    }
+    window.setInterval(markTargetTables, 1500);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initMobileCardTables);
+  } else {
+    initMobileCardTables();
+  }
+})();
   </script>
 </body>
 </html>
