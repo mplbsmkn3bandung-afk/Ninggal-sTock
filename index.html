@@ -2468,17 +2468,16 @@
     initMobileCardTables();
   }
 })();
- /* ==========================================================================
-   MODAL PIN PANEL ADMIN (1234) -> LANGSUNG MASUK FITUR PANEL ADMIN
+/* ==========================================================================
+   MODAL PIN PANEL ADMIN (1234) BERSIH (TANPA MUTATION OBSERVER BERAT)
    ========================================================================== */
 (function () {
-  if (window.__ninggalAdminPinInit) return;
-  window.__ninggalAdminPinInit = true;
+  if (window.__ninggalAdminPinCleanInit) return;
+  window.__ninggalAdminPinCleanInit = true;
 
   const ADMIN_PIN = '1234';
-  const AUTH_KEY = 'ninggal_admin_pin_unlocked_v2';
+  const AUTH_KEY = 'ninggal_admin_pin_unlocked_v3';
   let isPromptOpen = false;
-  let isBypassingAuth = false;
 
   function isUnlocked() {
     try {
@@ -2507,30 +2506,35 @@
     if (orderBtn) orderBtn.click();
   }
 
-  function isElementActuallyVisible(el) {
-    if (!el) return false;
-    const cs = window.getComputedStyle(el);
-    if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) {
-      return false;
-    }
-    const r = el.getBoundingClientRect();
-    return r.width > 0 && r.height > 0;
+  function hideStalePinNoticeWhenAdminActive() {
+    const bodyText = document.body ? document.body.innerText || '' : '';
+    const adminActive = bodyText.includes('MODE ADMIN AKTIF') || bodyText.includes('Input Barang Masuk / Barang Baru');
+    if (!adminActive) return;
+
+    const candidates = Array.from(document.querySelectorAll('div, p, span, section'));
+    candidates.forEach((el) => {
+      const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (
+        (txt === 'Masukkan PIN Admin terlebih dahulu.' || txt.startsWith('Masukkan PIN Admin terlebih dahulu')) &&
+        txt.length < 120
+      ) {
+        el.style.setProperty('display', 'none', 'important');
+      }
+    });
   }
 
-  // Jika form autentikasi bawaan muncul setelah PIN modal benar, selesaikan otomatis
-  function tryAutoSubmitNativeAuthForm() {
-    if (!isUnlocked()) return;
+  function submitNativeAdminAuth() {
     const pinInput = Array.from(document.querySelectorAll('input')).find((inp) => {
       const ph = (inp.getAttribute('placeholder') || '').toLowerCase();
-      return ph.includes('pin') && isElementActuallyVisible(inp);
-    });
-    const submitBtn = Array.from(document.querySelectorAll('button')).find((btn) => {
-      const txt = (btn.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
-      return (txt === 'masuk admin' || txt.includes('masuk admin')) && isElementActuallyVisible(btn);
+      return ph.includes('pin');
     });
 
-    if (pinInput && submitBtn) {
-      isBypassingAuth = true;
+    const masukBtn = Array.from(document.querySelectorAll('button')).find((btn) => {
+      const txt = (btn.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+      return txt === 'masuk admin' || txt.includes('masuk admin');
+    });
+
+    if (pinInput) {
       const nativeSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set;
       if (nativeSetter) {
         nativeSetter.call(pinInput, ADMIN_PIN);
@@ -2539,25 +2543,18 @@
       }
       pinInput.dispatchEvent(new Event('input', { bubbles: true }));
       pinInput.dispatchEvent(new Event('change', { bubbles: true }));
-
-      setTimeout(() => {
-        submitBtn.click();
-        setTimeout(() => {
-          isBypassingAuth = false;
-        }, 250);
-      }, 40);
     }
-  }
 
-  function hasNativeAuthPromptVisible() {
-    return Array.from(document.querySelectorAll('input')).some((inp) => {
-      const ph = (inp.getAttribute('placeholder') || '').toLowerCase();
-      return ph.includes('pin') && isElementActuallyVisible(inp);
-    });
+    if (masukBtn) {
+      masukBtn.click();
+    }
+
+    setTimeout(hideStalePinNoticeWhenAdminActive, 120);
+    setTimeout(hideStalePinNoticeWhenAdminActive, 400);
   }
 
   function openPinModal() {
-    if (isUnlocked() || isPromptOpen || isBypassingAuth) return;
+    if (isPromptOpen) return;
     isPromptOpen = true;
 
     let overlay = document.getElementById('ninggalPinOverlay');
@@ -2569,7 +2566,6 @@
         'inset:0',
         'z-index:99999',
         'background:rgba(15,23,42,0.58)',
-        'backdrop-filter:blur(2px)',
         'display:flex',
         'align-items:center',
         'justify-content:center',
@@ -2603,7 +2599,7 @@
     if (errEl) errEl.textContent = '';
     if (input) {
       input.value = '';
-      setTimeout(() => input.focus(), 50);
+      setTimeout(() => input.focus(), 60);
     }
 
     function closeOverlay() {
@@ -2621,7 +2617,7 @@
       if (val === ADMIN_PIN) {
         setUnlocked(true);
         closeOverlay();
-        tryAutoSubmitNativeAuthForm();
+        submitNativeAdminAuth();
       } else {
         if (errEl) errEl.textContent = 'PIN salah. Silakan coba lagi.';
         if (input) {
@@ -2659,26 +2655,16 @@
 
       if (label === 'panel admin') {
         if (!isUnlocked()) {
-          setTimeout(openPinModal, 50);
+          setTimeout(openPinModal, 70);
         } else {
-          setTimeout(tryAutoSubmitNativeAuthForm, 50);
+          setTimeout(submitNativeAdminAuth, 70);
         }
       }
     },
     true
   );
 
-  const observer = new MutationObserver(() => {
-    if (isUnlocked()) {
-      tryAutoSubmitNativeAuthForm();
-    } else if (hasNativeAuthPromptVisible() && !isBypassingAuth) {
-      openPinModal();
-    }
-  });
-
-  if (document.body) {
-    observer.observe(document.body, { childList: true, subtree: true, attributes: true });
-  }
+  setInterval(hideStalePinNoticeWhenAdminActive, 1000);
 })();
   </script>
 </body>
