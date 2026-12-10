@@ -2314,15 +2314,30 @@
     initCompactTimeWatcher();
   }
 })();
-  /* ==========================================================================
-   TAMPILAN UTUH TANPA SWIPE SAMPING (MOBILE CARD VIEW) UNTUK TABEL ADMIN
+/* ==========================================================================
+   TAMPILAN UTUH TANPA SWIPE SAMPING (KHUSUS TABEL ANTREAN & DAFTAR BARANG)
    ========================================================================== */
 (function () {
   if (window.__ninggalMobileCardTablesInit) return;
   window.__ninggalMobileCardTablesInit = true;
 
+  function isInsidePrintOrModal(table) {
+    // Abaikan tabel di dalam modal DO, area cetak, atau surat pengantar
+    if (table.closest('[role="dialog"], .modal, #doModal, #printArea, [id*="modal" i], [id*="print" i], [class*="modal" i], [class*="print" i], [class*="doc" i]')) {
+      return true;
+    }
+    const headers = Array.from(table.querySelectorAll('thead th')).map((th) =>
+      (th.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase()
+    );
+    // Tabel DO memiliki kolom khas: "subtotal" atau "harga satuan" atau "satuan"
+    if (headers.includes('subtotal') || headers.includes('harga satuan') || headers.includes('satuan')) {
+      return true;
+    }
+    return false;
+  }
+
   function applyMobileCardLabels() {
-    const tables = Array.from(document.querySelectorAll('table'));
+    const tables = Array.from(document.querySelectorAll('table.ninggal-mobile-card-table'));
     tables.forEach((table) => {
       const ths = Array.from(table.querySelectorAll('thead th'));
       if (!ths.length) return;
@@ -2332,16 +2347,12 @@
 
       rows.forEach((tr) => {
         const tds = Array.from(tr.querySelectorAll('td'));
-        if (tds.length <= 1) return; // lewati baris kosong seperti "Belum ada pesanan masuk"
+        if (tds.length <= 1) return;
 
         tr.classList.add('ninggal-mobile-row');
         tds.forEach((td, idx) => {
           const label = headers[idx] || '';
-          if (label) {
-            td.setAttribute('data-label', label);
-          } else {
-            td.setAttribute('data-label', 'Pilih');
-          }
+          td.setAttribute('data-label', label || 'Pilih');
           td.classList.add('ninggal-mobile-cell');
         });
       });
@@ -2354,17 +2365,17 @@
     const style = document.createElement('style');
     style.id = 'ninggalMobileCardStyles';
     style.textContent = `
-      @media (max-width: 768px) {
+      @media screen and (max-width: 768px) {
         table.ninggal-mobile-card-table {
           width: 100% !important;
           min-width: 0 !important;
           border-collapse: separate !important;
           border-spacing: 0 10px !important;
         }
-        table thead {
+        table.ninggal-mobile-card-table thead {
           display: none !important;
         }
-        table tbody tr.ninggal-mobile-row {
+        table.ninggal-mobile-card-table tbody tr.ninggal-mobile-row {
           display: block !important;
           background: #ffffff !important;
           border: 1px solid #e5e7eb !important;
@@ -2373,7 +2384,7 @@
           margin-bottom: 10px !important;
           box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04) !important;
         }
-        table tbody td.ninggal-mobile-cell {
+        table.ninggal-mobile-card-table tbody td.ninggal-mobile-cell {
           display: flex !important;
           justify-content: space-between !important;
           align-items: center !important;
@@ -2386,11 +2397,11 @@
           word-break: break-word !important;
           font-size: 12.5px !important;
         }
-        table tbody td.ninggal-mobile-cell:last-child {
+        table.ninggal-mobile-card-table tbody td.ninggal-mobile-cell:last-child {
           border-bottom: none !important;
           padding-bottom: 2px !important;
         }
-        table tbody td.ninggal-mobile-cell::before {
+        table.ninggal-mobile-card-table tbody td.ninggal-mobile-cell::before {
           content: attr(data-label);
           font-weight: 700;
           color: #475569;
@@ -2398,12 +2409,18 @@
           flex: 0 0 auto;
           font-size: 11.5px;
         }
-        table tbody td.ninggal-mobile-cell[data-label="Pilih"] {
+        table.ninggal-mobile-card-table tbody td.ninggal-mobile-cell[data-label="Pilih"] {
           justify-content: flex-start !important;
         }
-        table tbody td.ninggal-mobile-cell[data-label="Pilih"]::before {
+        table.ninggal-mobile-card-table tbody td.ninggal-mobile-cell[data-label="Pilih"]::before {
           content: "Pilih Pesanan";
           margin-right: 10px;
+        }
+      }
+      @media print {
+        #ninggalMobileQuickRefresh,
+        #ninggalOrderToast {
+          display: none !important;
         }
       }
     `;
@@ -2413,12 +2430,19 @@
   function markTargetTables() {
     const tables = Array.from(document.querySelectorAll('table'));
     tables.forEach((table) => {
-      const headersText = (table.textContent || '').toLowerCase();
-      if (
-        headersText.includes('order id') ||
-        headersText.includes('id barang') ||
-        headersText.includes('nama barang')
-      ) {
+      if (isInsidePrintOrModal(table)) {
+        table.classList.remove('ninggal-mobile-card-table');
+        return;
+      }
+
+      const headers = Array.from(table.querySelectorAll('thead th')).map((th) =>
+        (th.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase()
+      );
+
+      const isAntreanTable = headers.includes('order id') && headers.includes('kelompok');
+      const isDaftarBarangTable = headers.includes('id barang') && headers.includes('kondisi stok');
+
+      if (isAntreanTable || isDaftarBarangTable) {
         table.classList.add('ninggal-mobile-card-table');
       }
     });
