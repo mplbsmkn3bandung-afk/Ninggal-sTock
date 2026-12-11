@@ -674,7 +674,7 @@
             data-lpignore="true"
             onkeydown="if (event.key === 'Enter') { event.preventDefault(); unlockAdmin(); }"
           />
-          <button type="button" class="btn btn-primary" onclick="unlockAdmin()">Masuk Admin</button>
+          <button type="button" class="btn btn-primary" id="btnMasukAdmin" onclick="unlockAdmin()">Masuk Admin</button>
         </div>
       </div>
 
@@ -935,7 +935,8 @@
       }
 
       let payload = {};
-      if (fnName === 'buatPesanan') payload = args[0] || {};
+      if (fnName === 'verifikasiPinAdmin') payload = { pin: args[0] };
+      else if (fnName === 'buatPesanan') payload = args[0] || {};
       else if (fnName === 'catatBarangMasuk') payload = args[0] || {};
       else if (fnName === 'editBarang') payload = args[0] || {};
       else if (fnName === 'hapusBarang') payload = { itemId: args[0], pin: args[1] };
@@ -964,7 +965,8 @@
       cart: {},
       selectedDoOrderIds: [],
       processingOrderIds: [],
-      adminPin: savedSessionPin
+      adminPin: savedSessionPin,
+      isVerifyingPin: false
     };
 
     const HARI_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
@@ -1197,21 +1199,53 @@
       document.getElementById('adminContent').classList.toggle('hidden', !unlocked);
     }
 
-    function unlockAdmin() {
+    async function unlockAdmin() {
+      if (appState.isVerifyingPin) return;
       const inputEl = document.getElementById('adminPinInput');
+      const btnEl = document.getElementById('btnMasukAdmin');
       const pin = (inputEl ? inputEl.value : '').trim();
+
       if (!pin) {
         showAlert('Masukkan PIN Admin terlebih dahulu.', 'error');
         if (inputEl) inputEl.focus();
         return;
       }
-      appState.adminPin = pin;
-      sessionStorage.setItem('ns_adm_token', pin);
-      if (inputEl) inputEl.value = '';
-      syncAdminGateUI();
-      renderAdminBarangTable();
-      renderOrdersTable();
-      showAlert('Mode Admin aktif.', 'success');
+
+      appState.isVerifyingPin = true;
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.textContent = 'Memeriksa...';
+      }
+
+      try {
+        const res = await callGas('verifikasiPinAdmin', [pin]);
+        if (res && res.success) {
+          appState.adminPin = pin;
+          sessionStorage.setItem('ns_adm_token', pin);
+          if (inputEl) inputEl.value = '';
+          syncAdminGateUI();
+          renderAdminBarangTable();
+          renderOrdersTable();
+          showAlert(res.message || 'Mode Admin aktif.', 'success');
+        } else {
+          appState.adminPin = '';
+          sessionStorage.removeItem('ns_adm_token');
+          syncAdminGateUI();
+          if (inputEl) {
+            inputEl.value = '';
+            inputEl.focus();
+          }
+          showAlert((res && res.message) || 'PIN Admin salah. Silakan coba lagi.', 'error');
+        }
+      } catch (err) {
+        showAlert('Gagal memverifikasi PIN: ' + err.message, 'error');
+      } finally {
+        appState.isVerifyingPin = false;
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.textContent = 'Masuk Admin';
+        }
+      }
     }
 
     function lockAdmin() {
