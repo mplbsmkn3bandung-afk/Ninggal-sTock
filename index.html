@@ -668,7 +668,7 @@
             type="password"
             id="adminPinInput"
             inputmode="numeric"
-            maxlength="8"
+            maxlength="12"
             placeholder="Masukkan PIN Admin..."
             autocomplete="off"
             data-lpignore="true"
@@ -682,7 +682,7 @@
         <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
           <div>
             <span class="badge" style="background:#dcfce7; color:var(--success); border-color:#86efac; margin-bottom:4px;">MODE ADMIN AKTIF</span>
-            <p style="font-size:0.82rem; color:var(--muted);">PIN tersimpan untuk sesi browser ini.</p>
+            <p style="font-size:0.82rem; color:var(--muted);">Sesi admin aktif di browser ini.</p>
           </div>
           <div class="action-group">
             <button class="btn btn-dark" onclick="openPrintDaftarBarang()">Cetak Daftar Barang</button>
@@ -901,7 +901,6 @@
 
   <script>
     const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbzJiJvHWcFuddDFpzfwGX1YmS9yBo4mZTmtxgKlE81Fl2OCZ3dzrLF8Eg5LRFmg3rODHA/exec';
-    const ADMIN_PIN_REQUIRED = '1234';
 
     function hasGasBridge() {
       return typeof google !== 'undefined' && google.script && google.script.run;
@@ -954,7 +953,7 @@
       });
     }
 
-    const savedPin = sessionStorage.getItem('ninggal_stok_pin') || '';
+    const savedSessionPin = sessionStorage.getItem('ns_adm_token') || '';
     let appState = {
       barang: [],
       allBarangAdmin: [],
@@ -965,7 +964,7 @@
       cart: {},
       selectedDoOrderIds: [],
       processingOrderIds: [],
-      adminPin: savedPin === ADMIN_PIN_REQUIRED ? savedPin : ''
+      adminPin: savedSessionPin
     };
 
     const HARI_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
@@ -1193,7 +1192,7 @@
     });
 
     function syncAdminGateUI() {
-      const unlocked = appState.adminPin === ADMIN_PIN_REQUIRED;
+      const unlocked = Boolean(String(appState.adminPin || '').trim());
       document.getElementById('adminPinCard').classList.toggle('hidden', unlocked);
       document.getElementById('adminContent').classList.toggle('hidden', !unlocked);
     }
@@ -1206,16 +1205,8 @@
         if (inputEl) inputEl.focus();
         return;
       }
-      if (pin !== ADMIN_PIN_REQUIRED) {
-        showAlert('PIN Admin salah. Silakan coba lagi.', 'error');
-        if (inputEl) {
-          inputEl.value = '';
-          inputEl.focus();
-        }
-        return;
-      }
-      appState.adminPin = ADMIN_PIN_REQUIRED;
-      sessionStorage.setItem('ninggal_stok_pin', ADMIN_PIN_REQUIRED);
+      appState.adminPin = pin;
+      sessionStorage.setItem('ns_adm_token', pin);
       if (inputEl) inputEl.value = '';
       syncAdminGateUI();
       renderAdminBarangTable();
@@ -1227,7 +1218,7 @@
       appState.adminPin = '';
       appState.selectedDoOrderIds = [];
       appState.processingOrderIds = [];
-      sessionStorage.removeItem('ninggal_stok_pin');
+      sessionStorage.removeItem('ns_adm_token');
       updateMultiDoButtonLabel();
       syncAdminGateUI();
       showAlert('Panel Admin dikunci kembali.', 'success');
