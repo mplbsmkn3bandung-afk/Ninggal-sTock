@@ -373,6 +373,8 @@
     .btn-sm { padding: 6px 11px; font-size: 0.78rem; border-radius: 8px; }
     .btn-process { background: var(--success); color: #fff; }
     .btn-do { background: var(--accent-dark); color: #fff; }
+    .btn-edit { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .btn-edit:hover:not(:disabled) { background: #dbeafe; }
     .btn-cancel { background: #fee2e2; color: var(--danger); }
 
     .action-group {
@@ -401,6 +403,27 @@
       color: var(--primary);
     }
 
+    .order-items-cell {
+      white-space: normal !important;
+      min-width: 190px;
+      max-width: 290px;
+      line-height: 1.4;
+    }
+    .order-item-list {
+      list-style: none;
+      margin: 4px 0 0 0;
+      padding: 0;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .order-item-list li {
+      padding: 1px 0;
+    }
+    .order-item-list li strong {
+      color: var(--primary);
+      font-weight: 700;
+    }
+
     .status-tag {
       padding: 3px 9px;
       border-radius: 999px;
@@ -414,6 +437,7 @@
     .st-AMAN { background: #dcfce7; color: var(--success); }
     .st-MENIPIS { background: #fef3c7; color: var(--warning); }
     .st-HABIS { background: #fee2e2; color: var(--danger); }
+    .st-NONAKTIF { background: #f3f4f6; color: #4b5563; }
 
     .modal-backdrop {
       position: fixed;
@@ -436,6 +460,9 @@
       overflow-y: auto;
       padding: 24px;
       box-shadow: 0 24px 48px rgba(24, 24, 27, 0.25);
+    }
+    .modal-box-sm {
+      max-width: 560px;
     }
 
     .doc-sheet { background: #fff; color: var(--text); }
@@ -765,7 +792,7 @@
           <div class="card-head">
             <div>
               <h2 style="font-size:1.05rem;">Daftar Barang</h2>
-              <p style="font-size:0.82rem; color:var(--muted);">Pantauan stok tersedia, batas minimum, dan kondisi stok di Lab Manlog.</p>
+              <p style="font-size:0.82rem; color:var(--muted);">Pantauan stok tersedia, batas minimum, kondisi stok, serta edit atau hapus data barang.</p>
             </div>
             <div style="min-width:220px;">
               <input type="text" id="searchAdminBarang" placeholder="Cari ID / nama barang..." oninput="renderAdminBarangTable()" />
@@ -783,10 +810,11 @@
                   <th>Stok Tersedia</th>
                   <th>Stok Minimum</th>
                   <th>Kondisi Stok</th>
+                  <th>Aksi</th>
                 </tr>
               </thead>
               <tbody id="adminBarangTableBody">
-                <tr><td colspan="7">Memuat daftar barang...</td></tr>
+                <tr><td colspan="8">Memuat daftar barang...</td></tr>
               </tbody>
             </table>
           </div>
@@ -795,6 +823,62 @@
     </section>
   </main>
 
+  <!-- Modal Edit Barang -->
+  <div class="modal-backdrop" id="editBarangModal">
+    <div class="modal-box modal-box-sm">
+      <div class="card-head" style="margin-bottom:12px;">
+        <div>
+          <span class="badge" style="margin-bottom:4px;">EDIT DATA BARANG</span>
+          <h2 style="font-size:1.1rem; color:var(--primary);">Ubah Informasi & Stok Barang</h2>
+        </div>
+      </div>
+
+      <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));">
+        <div>
+          <label for="editItemId">ID Barang</label>
+          <input type="text" id="editItemId" readonly />
+        </div>
+        <div>
+          <label for="editStatusAktif">Status Katalog</label>
+          <select id="editStatusAktif">
+            <option value="AKTIF">AKTIF (Tampil di Katalog)</option>
+            <option value="NONAKTIF">NONAKTIF (Sembunyikan)</option>
+          </select>
+        </div>
+        <div style="grid-column: 1 / -1;">
+          <label for="editNamaBarang">Nama Barang</label>
+          <input type="text" id="editNamaBarang" placeholder="Nama barang..." />
+        </div>
+        <div>
+          <label for="editKategori">Kategori</label>
+          <input type="text" id="editKategori" placeholder="Kategori..." />
+        </div>
+        <div>
+          <label for="editSatuan">Satuan</label>
+          <input type="text" id="editSatuan" placeholder="Pcs / Paket / Kg..." />
+        </div>
+        <div>
+          <label for="editHargaSatuan">Harga Satuan (Rp)</label>
+          <input type="number" id="editHargaSatuan" min="0" />
+        </div>
+        <div>
+          <label for="editStokTersedia">Stok Tersedia</label>
+          <input type="number" id="editStokTersedia" min="0" />
+        </div>
+        <div>
+          <label for="editStokMinimum">Batas Stok Minimum</label>
+          <input type="number" id="editStokMinimum" min="0" />
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-cancel" onclick="closeEditBarangModal()">Batal</button>
+        <button type="button" class="btn btn-primary" id="btnSimpanEditBarang" onclick="submitEditBarang()">Simpan Perubahan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Cetak DO & Laporan -->
   <div class="modal-backdrop" id="printModal">
     <div class="modal-box">
       <div id="printModalBody" class="doc-sheet"></div>
@@ -817,7 +901,7 @@
 
   <script>
     const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbzJiJvHWcFuddDFpzfwGX1YmS9yBo4mZTmtxgKlE81Fl2OCZ3dzrLF8Eg5LRFmg3rODHA/exec';
-    const ADMIN_PIN_REQUIRED = '201926';
+    const ADMIN_PIN_REQUIRED = '1234';
 
     function hasGasBridge() {
       return typeof google !== 'undefined' && google.script && google.script.run;
@@ -854,6 +938,8 @@
       let payload = {};
       if (fnName === 'buatPesanan') payload = args[0] || {};
       else if (fnName === 'catatBarangMasuk') payload = args[0] || {};
+      else if (fnName === 'editBarang') payload = args[0] || {};
+      else if (fnName === 'hapusBarang') payload = { itemId: args[0], pin: args[1] };
       else if (fnName === 'prosesPesanan') payload = { orderId: args[0], petugas: args[1], pin: args[2] };
       else if (fnName === 'batalkanPesanan') payload = { orderId: args[0], alasan: args[1], pin: args[2] };
 
@@ -936,6 +1022,15 @@
       if (typeof v === 'number') return isNaN(v) ? 0 : v;
       const n = Number(String(v || '').replace(/[^0-9.-]/g, '').trim());
       return isNaN(n) ? 0 : n;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
     function normalizeOrderStatus(st) {
@@ -1112,7 +1207,7 @@
         return;
       }
       if (pin !== ADMIN_PIN_REQUIRED) {
-        showAlert('PIN Admin salah. Silahkan Coba Lagi.', 'error');
+        showAlert('PIN Admin salah. Silakan coba lagi.', 'error');
         if (inputEl) {
           inputEl.value = '';
           inputEl.focus();
@@ -1125,7 +1220,7 @@
       syncAdminGateUI();
       renderAdminBarangTable();
       renderOrdersTable();
-      showAlert('Mode Admin aktif (PIN 1234).', 'success');
+      showAlert('Mode Admin aktif.', 'success');
     }
 
     function lockAdmin() {
@@ -1290,6 +1385,117 @@
       }
     }
 
+    /* ========================================================================
+       EDIT & HAPUS DATA BARANG DI DAFTAR BARANG
+       ======================================================================== */
+    function openEditBarangModal(itemId) {
+      if (!appState.adminPin) {
+        lockAdmin();
+        showAlert('Masukkan PIN Admin terlebih dahulu.', 'error');
+        return;
+      }
+      const brg = (appState.allBarangAdmin || []).find((b) => b.item_id === itemId);
+      if (!brg) {
+        showAlert('Data barang tidak ditemukan.', 'error');
+        return;
+      }
+
+      document.getElementById('editItemId').value = brg.item_id;
+      document.getElementById('editStatusAktif').value = brg.status_aktif === 'NONAKTIF' ? 'NONAKTIF' : 'AKTIF';
+      document.getElementById('editNamaBarang').value = brg.nama_barang || '';
+      document.getElementById('editKategori').value = brg.kategori || '';
+      document.getElementById('editSatuan').value = brg.satuan || '';
+      document.getElementById('editHargaSatuan').value = parseNum(brg.harga_satuan);
+      document.getElementById('editStokTersedia').value = parseNum(brg.stok_tersedia);
+      document.getElementById('editStokMinimum').value = parseNum(brg.stok_minimum);
+
+      document.getElementById('editBarangModal').classList.add('show');
+    }
+
+    function closeEditBarangModal() {
+      document.getElementById('editBarangModal').classList.remove('show');
+    }
+
+    async function submitEditBarang() {
+      if (!appState.adminPin) {
+        closeEditBarangModal();
+        lockAdmin();
+        showAlert('Masukkan PIN Admin terlebih dahulu.', 'error');
+        return;
+      }
+
+      const payload = {
+        pin: appState.adminPin,
+        item_id: document.getElementById('editItemId').value.trim(),
+        nama_barang: document.getElementById('editNamaBarang').value.trim(),
+        kategori: document.getElementById('editKategori').value.trim(),
+        satuan: document.getElementById('editSatuan').value.trim(),
+        harga_satuan: document.getElementById('editHargaSatuan').value,
+        stok_tersedia: document.getElementById('editStokTersedia').value,
+        stok_minimum: document.getElementById('editStokMinimum').value,
+        status_aktif: document.getElementById('editStatusAktif').value
+      };
+
+      if (!payload.nama_barang) {
+        showAlert('Nama barang wajib diisi.', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('btnSimpanEditBarang');
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+
+      try {
+        const res = await callGas('editBarang', [payload]);
+        btn.disabled = false;
+        btn.textContent = 'Simpan Perubahan';
+
+        if (res && res.success) {
+          closeEditBarangModal();
+          showAlert(res.message || 'Data barang berhasil diperbarui.', 'success');
+          loadData();
+        } else {
+          if (res && (res.message || '').toLowerCase().includes('pin')) {
+            closeEditBarangModal();
+            lockAdmin();
+          }
+          showAlert((res && res.message) || 'Gagal memperbarui barang.', 'error');
+        }
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = 'Simpan Perubahan';
+        showAlert('Terjadi kesalahan: ' + err.message, 'error');
+      }
+    }
+
+    async function handleDeleteBarang(itemId) {
+      if (!appState.adminPin) {
+        lockAdmin();
+        showAlert('Masukkan PIN Admin terlebih dahulu.', 'error');
+        return;
+      }
+      const brg = (appState.allBarangAdmin || []).find((b) => b.item_id === itemId);
+      const namaLabel = brg ? `${brg.item_id} — ${brg.nama_barang}` : itemId;
+
+      const yakin = window.confirm(
+        `Hapus barang "${namaLabel}" dari Daftar Barang?\n\nData barang yang dihapus akan hilang dari Master_Barang.`
+      );
+      if (!yakin) return;
+
+      try {
+        const res = await callGas('hapusBarang', [itemId, appState.adminPin]);
+        if (res && res.success) {
+          showAlert(res.message || 'Barang berhasil dihapus.', 'success');
+          loadData();
+        } else {
+          if (res && (res.message || '').toLowerCase().includes('pin')) lockAdmin();
+          showAlert((res && res.message) || 'Gagal menghapus barang.', 'error');
+        }
+      } catch (err) {
+        showAlert('Terjadi kesalahan: ' + err.message, 'error');
+      }
+    }
+
     function renderAdminBarangTable() {
       const tbody = document.getElementById('adminBarangTableBody');
       if (!tbody) return;
@@ -1302,27 +1508,37 @@
       );
 
       if (list.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7">Tidak ada data barang pada Daftar Barang.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8">Tidak ada data barang pada Daftar Barang.</td></tr>';
         return;
       }
 
       tbody.innerHTML = list.map((b) => {
         let kondisi = 'AMAN';
-        if (b.stok_tersedia <= 0) {
+        if (b.status_aktif === 'NONAKTIF') {
+          kondisi = 'NONAKTIF';
+        } else if (b.stok_tersedia <= 0) {
           kondisi = 'HABIS';
         } else if (b.stok_tersedia <= b.stok_minimum) {
           kondisi = 'MENIPIS';
         }
 
+        const safeId = escapeHtml(b.item_id);
+
         return `
           <tr>
-            <td><strong>${b.item_id}</strong></td>
-            <td>${b.nama_barang}</td>
-            <td>${b.kategori}</td>
-            <td>${formatRupiah(b.harga_satuan)} / ${b.satuan}</td>
-            <td><strong>${b.stok_tersedia}</strong> ${b.satuan}</td>
-            <td>${b.stok_minimum} ${b.satuan}</td>
+            <td><strong>${safeId}</strong></td>
+            <td>${escapeHtml(b.nama_barang)}</td>
+            <td>${escapeHtml(b.kategori)}</td>
+            <td>${formatRupiah(b.harga_satuan)} / ${escapeHtml(b.satuan)}</td>
+            <td><strong>${b.stok_tersedia}</strong> ${escapeHtml(b.satuan)}</td>
+            <td>${b.stok_minimum} ${escapeHtml(b.satuan)}</td>
             <td><span class="status-tag st-${kondisi}">${kondisi}</span></td>
+            <td>
+              <div class="action-group">
+                <button type="button" class="btn btn-sm btn-edit" onclick="openEditBarangModal('${safeId}')">Edit</button>
+                <button type="button" class="btn btn-sm btn-cancel" onclick="handleDeleteBarang('${safeId}')">Hapus</button>
+              </div>
+            </td>
           </tr>
         `;
       }).join('');
@@ -1492,6 +1708,16 @@
       updateMultiDoButtonLabel();
     }
 
+    function buildOrderItemsPreviewHtml(orderObj) {
+      const list = Array.isArray(orderObj && orderObj.items) ? orderObj.items : [];
+      if (list.length === 0) return '';
+      const lines = list.map((it) => {
+        const norm = normalizeLineItem(it);
+        return `<li>• <strong>${escapeHtml(norm.nama_barang)}</strong> (${norm.qtyClean} ${escapeHtml(norm.satuanClean)})</li>`;
+      }).join('');
+      return `<ul class="order-item-list">${lines}</ul>`;
+    }
+
     function renderOrdersTable() {
       const tbody = document.getElementById('ordersTableBody');
       if (!appState.orders || appState.orders.length === 0) {
@@ -1509,6 +1735,7 @@
         const isChecked = appState.selectedDoOrderIds.includes(o.order_id) ? 'checked' : '';
         const metrics = computeOrderMetrics(o);
         const isBusy = busyIds.includes(o.order_id);
+        const itemPreviewHtml = buildOrderItemsPreviewHtml(o);
 
         const checkboxCell = canSelectDo
           ? `<input type="checkbox" ${isChecked} onchange="toggleSelectDoOrder('${o.order_id}', this.checked)" />`
@@ -1540,10 +1767,13 @@
         return `
           <tr>
             <td>${checkboxCell}</td>
-            <td><strong>${o.order_id}</strong></td>
-            <td>${o.waktu}</td>
-            <td>${o.nama_kelompok}</td>
-            <td>${metrics.itemCount} item (${metrics.qtyCount} qty)</td>
+            <td><strong>${escapeHtml(o.order_id)}</strong></td>
+            <td>${escapeHtml(o.waktu)}</td>
+            <td>${escapeHtml(o.nama_kelompok)}</td>
+            <td class="order-items-cell">
+              <div><strong>${metrics.itemCount} item (${metrics.qtyCount} qty)</strong></div>
+              ${itemPreviewHtml}
+            </td>
             <td>${formatRupiah(metrics.nomCount)}</td>
             <td><span class="status-tag ${stClass}">${statusNorm}</span></td>
             <td>${actions}</td>
@@ -1810,7 +2040,8 @@
         totalNilaiStok += nilai;
 
         let kondisi = 'AMAN';
-        if (b.stok_tersedia <= 0) kondisi = 'HABIS';
+        if (b.status_aktif === 'NONAKTIF') kondisi = 'NONAKTIF';
+        else if (b.stok_tersedia <= 0) kondisi = 'HABIS';
         else if (b.stok_tersedia <= b.stok_minimum) kondisi = 'MENIPIS';
 
         return `
