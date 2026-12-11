@@ -823,7 +823,6 @@
     </section>
   </main>
 
-  <!-- Modal Edit Barang -->
   <div class="modal-backdrop" id="editBarangModal">
     <div class="modal-box modal-box-sm">
       <div class="card-head" style="margin-bottom:12px;">
@@ -878,7 +877,6 @@
     </div>
   </div>
 
-  <!-- Modal Cetak DO & Laporan -->
   <div class="modal-backdrop" id="printModal">
     <div class="modal-box">
       <div id="printModalBody" class="doc-sheet"></div>
@@ -907,6 +905,52 @@
       return typeof google !== 'undefined' && google.script && google.script.run;
     }
 
+    function callGasJsonp(urlWithQuery, timeoutMs = 12000) {
+      return new Promise((resolve, reject) => {
+        const cbName = 'ns_cb_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
+        const script = document.createElement('script');
+        let settled = false;
+
+        const cleanup = () => {
+          if (window[cbName]) {
+            try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+          }
+          if (script && script.parentNode) {
+            script.parentNode.removeChild(script);
+          }
+          clearTimeout(timer);
+        };
+
+        const timer = setTimeout(() => {
+          if (!settled) {
+            settled = true;
+            cleanup();
+            reject(new Error('Waktu habis saat menghubungi server Apps Script.'));
+          }
+        }, timeoutMs);
+
+        window[cbName] = (data) => {
+          if (!settled) {
+            settled = true;
+            cleanup();
+            resolve(data);
+          }
+        };
+
+        script.onerror = () => {
+          if (!settled) {
+            settled = true;
+            cleanup();
+            reject(new Error('Gagal memuat skrip dari server Apps Script.'));
+          }
+        };
+
+        const sep = urlWithQuery.includes('?') ? '&' : '?';
+        script.src = `${urlWithQuery}${sep}callback=${cbName}&_t=${Date.now()}`;
+        document.body.appendChild(script);
+      });
+    }
+
     function callGas(fnName, args = []) {
       if (hasGasBridge()) {
         return new Promise((resolve, reject) => {
@@ -927,6 +971,7 @@
             if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
             return resp.json();
           })
+          .catch(() => callGasJsonp(`${GAS_API_URL}?action=bootstrap`))
           .then((json) => {
             if (!json || json.success === false) {
               throw new Error((json && json.message) || 'Gagal memuat data dari API.');
@@ -1121,11 +1166,17 @@
       return formatDateWithDayId(new Date());
     }
 
+    let alertTimer = null;
     function showAlert(msg, type = 'success') {
       const el = document.getElementById('alertBox');
-      el.textContent = msg;
+      if (!el) return;
+      el.textContent = String(msg || '');
       el.className = `alert show ${type}`;
-      setTimeout(() => { el.className = 'alert'; }, 5000);
+      clearTimeout(alertTimer);
+      alertTimer = setTimeout(() => {
+        el.className = 'alert';
+        el.textContent = '';
+      }, 4500);
     }
 
     function openGroupDropdown() {
@@ -1428,9 +1479,6 @@
       }
     }
 
-    /* ========================================================================
-       EDIT & HAPUS DATA BARANG DI DAFTAR BARANG
-       ======================================================================== */
     function openEditBarangModal(itemId) {
       if (!appState.adminPin) {
         lockAdmin();
@@ -2244,12 +2292,8 @@
       loadData();
     });
 
-    /* ==========================================================================
-       AUTO-SYNC AMAN PANEL ADMIN (MEMANGGIL loadData() BAWAAN)
-       ========================================================================== */
     (function () {
       const AUTO_SYNC_INTERVAL_MS = 12000;
-      let autoSyncEnabled = true;
       let isSyncing = false;
 
       function isEditingOrModalOpen() {
@@ -2257,7 +2301,7 @@
         if (active && ['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName)) {
           return true;
         }
-        const openModal = document.querySelector('.modal.show, .modal.open, .modal.active, .modal-backdrop.show');
+        const openModal = document.querySelector('.modal-backdrop.show');
         if (openModal && window.getComputedStyle(openModal).display !== 'none') {
           return true;
         }
@@ -2265,7 +2309,7 @@
       }
 
       async function triggerSafeSync() {
-        if (!autoSyncEnabled || isSyncing) return;
+        if (isSyncing) return;
         if (document.visibilityState !== 'visible') return;
         if (isEditingOrModalOpen()) return;
         if (typeof loadData !== 'function') return;
@@ -2274,7 +2318,7 @@
         try {
           await loadData();
         } catch (e) {
-          // Biarkan alur aplikasi tetap berjalan normal bila koneksi sedang jeda
+          // Biarkan alur tetap aman bila koneksi sedang jeda
         } finally {
           isSyncing = false;
         }
@@ -2289,474 +2333,6 @@
       window.addEventListener('DOMContentLoaded', () => {
         window.setInterval(triggerSafeSync, AUTO_SYNC_INTERVAL_MS);
       });
-    })();
-
-    /* ==========================================================================
-       NOTIFIKASI MENGAMBANG (TOAST) SAAT KIRIM PESANAN DI HP & PC
-       ========================================================================== */
-    (function () {
-      function showOrderToast(message, isError = false) {
-        if (!message) return;
-        let toast = document.getElementById('ninggalOrderToast');
-        if (!toast) {
-          toast = document.createElement('div');
-          toast.id = 'ninggalOrderToast';
-          toast.setAttribute('role', 'status');
-          toast.setAttribute('aria-live', 'polite');
-          toast.style.cssText = [
-            'position:fixed',
-            'top:68px',
-            'left:50%',
-            'transform:translateX(-50%) translateY(-12px)',
-            'max-width:92vw',
-            'width:max-content',
-            'z-index:2147483647',
-            'padding:12px 16px',
-            'border-radius:12px',
-            'font-size:13px',
-            'font-weight:600',
-            'line-height:1.35',
-            'text-align:center',
-            'box-shadow:0 8px 24px rgba(15,23,42,0.18)',
-            'opacity:0',
-            'pointer-events:none',
-            'transition:opacity 0.22s ease, transform 0.22s ease'
-          ].join(';');
-          document.body.appendChild(toast);
-        }
-
-        toast.style.background = isError ? '#fef2f2' : '#ecfdf5';
-        toast.style.color = isError ? '#991b1b' : '#065f46';
-        toast.style.border = isError ? '1px solid #fca5a5' : '1px solid #6ee7b7';
-        toast.textContent = message;
-
-        requestAnimationFrame(() => {
-          toast.style.opacity = '1';
-          toast.style.transform = 'translateX(-50%) translateY(0)';
-        });
-
-        clearTimeout(window.__ninggalOrderToastTimer);
-        window.__ninggalOrderToastTimer = setTimeout(() => {
-          toast.style.opacity = '0';
-          toast.style.transform = 'translateX(-50%) translateY(-12px)';
-        }, 3600);
-      }
-
-      window.showOrderToast = showOrderToast;
-
-      window.addEventListener('DOMContentLoaded', () => {
-        const observer = new MutationObserver((mutations) => {
-          for (const m of mutations) {
-            const target = m.target.nodeType === 1 ? m.target : m.target.parentElement;
-            if (!target || target.id === 'ninggalOrderToast') continue;
-            const txt = (target.textContent || '').trim();
-            if (/berhasil.*kirim|pesanan.*terkirim|order.*berhasil/i.test(txt)) {
-              showOrderToast(txt, false);
-            } else if (/gagal.*kirim|error|gagal memproses/i.test(txt)) {
-              showOrderToast(txt, true);
-            }
-          }
-        });
-
-        observer.observe(document.body, {
-          childList: true,
-          subtree: true,
-          characterData: true
-        });
-      });
-    })();
-
-    /* ==========================================================================
-       STICKY HEADER / TAB & TOMBOL REFRESH RINGKAS (HANYA TAMPIL DI PANEL ADMIN)
-       ========================================================================== */
-    (function () {
-      window.__ninggalStickyNavInit = true;
-
-      function isVisibleBox(el) {
-        if (!el) return false;
-        const cs = window.getComputedStyle(el);
-        if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) {
-          return false;
-        }
-        const r = el.getBoundingClientRect();
-        return r.width > 0 && r.height > 0;
-      }
-
-      function isOnAdminView() {
-        if (!document.body) return false;
-
-        const adminKeywords = [
-          'MODE ADMIN AKTIF',
-          'Input Barang Masuk / Barang Baru',
-          'Antrean Pesanan Masuk',
-          'Cetak DO Terpilih',
-          'Kunci Admin'
-        ];
-
-        const candidates = Array.from(document.querySelectorAll('section, div, main, article'));
-        return candidates.some((el) => {
-          if (!isVisibleBox(el)) return false;
-          const txt = (el.innerText || el.textContent || '');
-          if (txt.length > 4000) return false;
-          return adminKeywords.some((kw) => txt.includes(kw));
-        });
-      }
-
-      function syncQuickRefreshButton() {
-        const btn = document.getElementById('ninggalMobileQuickRefresh');
-        if (!btn) return;
-
-        const isMobile = window.innerWidth <= 768;
-        const showBtn = isMobile && isOnAdminView();
-
-        btn.style.setProperty('display', showBtn ? 'inline-flex' : 'none', 'important');
-      }
-
-      function initStickyAndAdminRefresh() {
-        if (!document.getElementById('ninggalStickyStyles')) {
-          const style = document.createElement('style');
-          style.id = 'ninggalStickyStyles';
-          style.textContent = `
-            .ninggal-sticky-top {
-              position: sticky !important;
-              top: 0 !important;
-              z-index: 990 !important;
-              background: #ffffff !important;
-              box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08) !important;
-            }
-            #ninggalMobileQuickRefresh {
-              position: fixed;
-              right: 14px;
-              bottom: 18px;
-              z-index: 995;
-              display: none;
-              align-items: center;
-              gap: 6px;
-              padding: 9px 13px;
-              border: none;
-              border-radius: 999px;
-              background: #ea580c;
-              color: #ffffff;
-              font-size: 12px;
-              font-weight: 700;
-              box-shadow: 0 6px 18px rgba(234, 88, 12, 0.32);
-              cursor: pointer;
-            }
-          `;
-          document.head.appendChild(style);
-        }
-
-        const allEls = Array.from(document.querySelectorAll('header, nav, div, section'));
-        const navContainer = allEls.find((el) => {
-          const txt = el.textContent || '';
-          const hasBrand = txt.includes('Ninggal STok');
-          const hasTabs = txt.includes('Order Kelompok') && txt.includes('Panel Admin');
-          const rect = el.getBoundingClientRect();
-          return hasBrand && hasTabs && rect.height > 0 && rect.height < 180;
-        });
-
-        if (navContainer) {
-          navContainer.classList.add('ninggal-sticky-top');
-        }
-
-        let btn = document.getElementById('ninggalMobileQuickRefresh');
-        if (!btn) {
-          btn = document.createElement('button');
-          btn.id = 'ninggalMobileQuickRefresh';
-          btn.type = 'button';
-          btn.textContent = 'Refresh';
-          btn.title = 'Perbarui data pesanan & stok';
-          btn.style.setProperty('display', 'none', 'important');
-
-          btn.addEventListener('click', async function () {
-            const prevText = btn.textContent;
-            btn.disabled = true;
-            btn.textContent = 'Memuat...';
-            try {
-              if (typeof loadData === 'function') {
-                await loadData();
-              } else {
-                const refreshBtn = Array.from(document.querySelectorAll('button')).find(
-                  (b) => (b.textContent || '').trim() === 'Refresh Data'
-                );
-                if (refreshBtn) refreshBtn.click();
-              }
-            } catch (e) {
-              // Biarkan alur tetap aman bila koneksi jeda
-            } finally {
-              btn.disabled = false;
-              btn.textContent = prevText;
-              syncQuickRefreshButton();
-            }
-          });
-
-          document.body.appendChild(btn);
-        }
-
-        syncQuickRefreshButton();
-
-        if (!window.__ninggalRefreshSyncBound) {
-          window.__ninggalRefreshSyncBound = true;
-          window.addEventListener('resize', syncQuickRefreshButton);
-          window.addEventListener('scroll', syncQuickRefreshButton, { passive: true });
-          window.addEventListener('hashchange', syncQuickRefreshButton);
-          document.addEventListener('click', function () {
-            syncQuickRefreshButton();
-            setTimeout(syncQuickRefreshButton, 120);
-          });
-          window.setInterval(syncQuickRefreshButton, 800);
-        }
-      }
-
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initStickyAndAdminRefresh);
-      } else {
-        initStickyAndAdminRefresh();
-      }
-    })();
-
-    /* ==========================================================================
-       FORMAT RINGKAS KOLOM WAKTU (HARI, TANGGAL & JAM) DI ANTREAN PESANAN
-       ========================================================================== */
-    (function () {
-      if (window.__ninggalCompactTimeInit) return;
-      window.__ninggalCompactTimeInit = true;
-
-      const HARI_ID = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
-      const BULAN_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'];
-
-      function formatCompactDateTime(rawText) {
-        if (!rawText) return rawText;
-        const clean = String(rawText).trim();
-        if (!clean) return clean;
-
-        if (/^(Sen|Sel|Rab|Kam|Jum|Sab|Min),\s+\d{1,2}\s+[A-Za-z]{3}\s+\d{4}/i.test(clean) && !/GMT/i.test(clean)) {
-          return clean;
-        }
-
-        const parsed = new Date(clean);
-        if (!Number.isNaN(parsed.getTime())) {
-          const hari = HARI_ID[parsed.getDay()];
-          const tgl = String(parsed.getDate()).padStart(2, '0');
-          const bln = BULAN_ID[parsed.getMonth()];
-          const thn = parsed.getFullYear();
-          const jam = String(parsed.getHours()).padStart(2, '0');
-          const menit = String(parsed.getMinutes()).padStart(2, '0');
-          return `${hari}, ${tgl} ${bln} ${thn} • ${jam}:${menit}`;
-        }
-
-        const match = clean.match(/([A-Za-z]{3})\s+([A-Za-z]{3})\s+(\d{1,2})\s+(\d{4})\s+(\d{2}:\d{2})/);
-        if (match) {
-          const mapDay = { Sun: 'Min', Mon: 'Sen', Tue: 'Sel', Wed: 'Rab', Thu: 'Kam', Fri: 'Jum', Sat: 'Sab' };
-          const mapMon = {
-            Jan: 'Jan', Feb: 'Feb', Mar: 'Mar', Apr: 'Apr', May: 'Mei', Jun: 'Jun',
-            Jul: 'Jul', Aug: 'Agt', Sep: 'Sep', Oct: 'Okt', Nov: 'Nov', Dec: 'Des'
-          };
-          const d = mapDay[match[1]] || match[1];
-          const m = mapMon[match[2]] || match[2];
-          const dayNum = String(match[3]).padStart(2, '0');
-          return `${d}, ${dayNum} ${m} ${match[4]} • ${match[5]}`;
-        }
-
-        return clean;
-      }
-
-      function applyCompactOrderTimes() {
-        const tables = Array.from(document.querySelectorAll('table'));
-        tables.forEach((table) => {
-          const headers = Array.from(table.querySelectorAll('thead th')).map((th) =>
-            (th.textContent || '').trim().toLowerCase()
-          );
-          const waktuIdx = headers.findIndex((h) => h === 'waktu');
-          if (waktuIdx === -1) return;
-
-          const rows = Array.from(table.querySelectorAll('tbody tr'));
-          rows.forEach((tr) => {
-            const cells = tr.querySelectorAll('td');
-            const cell = cells[waktuIdx];
-            if (!cell) return;
-
-            if (!cell.dataset.rawTime) {
-              cell.dataset.rawTime = (cell.textContent || '').trim();
-            }
-            const formatted = formatCompactDateTime(cell.dataset.rawTime);
-            if (cell.textContent !== formatted) {
-              cell.textContent = formatted;
-              cell.style.whiteSpace = 'nowrap';
-            }
-          });
-        });
-      }
-
-      function initCompactTimeWatcher() {
-        applyCompactOrderTimes();
-        const observer = new MutationObserver(() => {
-          applyCompactOrderTimes();
-        });
-        if (document.body) {
-          observer.observe(document.body, { childList: true, subtree: true, characterData: true });
-        }
-        window.setInterval(applyCompactOrderTimes, 1500);
-      }
-
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initCompactTimeWatcher);
-      } else {
-        initCompactTimeWatcher();
-      }
-    })();
-
-    /* ==========================================================================
-       TAMPILAN UTUH TANPA SWIPE SAMPING (KHUSUS TABEL ANTREAN & DAFTAR BARANG)
-       ========================================================================== */
-    (function () {
-      if (window.__ninggalMobileCardTablesInit) return;
-      window.__ninggalMobileCardTablesInit = true;
-
-      function isInsidePrintOrModal(table) {
-        if (table.closest('[role="dialog"], .modal, #doModal, #printArea, [id*="modal" i], [id*="print" i], [class*="modal" i], [class*="print" i], [class*="doc" i]')) {
-          return true;
-        }
-        const headers = Array.from(table.querySelectorAll('thead th')).map((th) =>
-          (th.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase()
-        );
-        if (headers.includes('subtotal') || headers.includes('harga satuan') || headers.includes('satuan')) {
-          return true;
-        }
-        return false;
-      }
-
-      function applyMobileCardLabels() {
-        const tables = Array.from(document.querySelectorAll('table.ninggal-mobile-card-table'));
-        tables.forEach((table) => {
-          const ths = Array.from(table.querySelectorAll('thead th'));
-          if (!ths.length) return;
-
-          const headers = ths.map((th) => (th.textContent || '').replace(/\s+/g, ' ').trim());
-          const rows = Array.from(table.querySelectorAll('tbody tr'));
-
-          rows.forEach((tr) => {
-            const tds = Array.from(tr.querySelectorAll('td'));
-            if (tds.length <= 1) return;
-
-            tr.classList.add('ninggal-mobile-row');
-            tds.forEach((td, idx) => {
-              const label = headers[idx] || '';
-              td.setAttribute('data-label', label || 'Pilih');
-              td.classList.add('ninggal-mobile-cell');
-            });
-          });
-        });
-      }
-
-      function injectMobileCardStyles() {
-        if (document.getElementById('ninggalMobileCardStyles')) return;
-
-        const style = document.createElement('style');
-        style.id = 'ninggalMobileCardStyles';
-        style.textContent = `
-          @media screen and (max-width: 768px) {
-            table.ninggal-mobile-card-table {
-              width: 100% !important;
-              min-width: 0 !important;
-              border-collapse: separate !important;
-              border-spacing: 0 10px !important;
-            }
-            table.ninggal-mobile-card-table thead {
-              display: none !important;
-            }
-            table.ninggal-mobile-card-table tbody tr.ninggal-mobile-row {
-              display: block !important;
-              background: #ffffff !important;
-              border: 1px solid #e5e7eb !important;
-              border-radius: 12px !important;
-              padding: 10px 12px !important;
-              margin-bottom: 10px !important;
-              box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04) !important;
-            }
-            table.ninggal-mobile-card-table tbody td.ninggal-mobile-cell {
-              display: flex !important;
-              justify-content: space-between !important;
-              align-items: center !important;
-              gap: 10px !important;
-              padding: 6px 0 !important;
-              border: none !important;
-              border-bottom: 1px dashed #f1f5f9 !important;
-              text-align: right !important;
-              white-space: normal !important;
-              word-break: break-word !important;
-              font-size: 12.5px !important;
-            }
-            table.ninggal-mobile-card-table tbody td.ninggal-mobile-cell:last-child {
-              border-bottom: none !important;
-              padding-bottom: 2px !important;
-            }
-            table.ninggal-mobile-card-table tbody td.ninggal-mobile-cell::before {
-              content: attr(data-label);
-              font-weight: 700;
-              color: #475569;
-              text-align: left !important;
-              flex: 0 0 auto;
-              font-size: 11.5px;
-            }
-            table.ninggal-mobile-card-table tbody td.ninggal-mobile-cell[data-label="Pilih"] {
-              justify-content: flex-start !important;
-            }
-            table.ninggal-mobile-card-table tbody td.ninggal-mobile-cell[data-label="Pilih"]::before {
-              content: "Pilih Pesanan";
-              margin-right: 10px;
-            }
-          }
-          @media print {
-            #ninggalMobileQuickRefresh,
-            #ninggalOrderToast {
-              display: none !important;
-            }
-          }
-        `;
-        document.head.appendChild(style);
-      }
-
-      function markTargetTables() {
-        const tables = Array.from(document.querySelectorAll('table'));
-        tables.forEach((table) => {
-          if (isInsidePrintOrModal(table)) {
-            table.classList.remove('ninggal-mobile-card-table');
-            return;
-          }
-
-          const headers = Array.from(table.querySelectorAll('thead th')).map((th) =>
-            (th.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase()
-          );
-
-          const isAntreanTable = headers.includes('order id') && headers.includes('kelompok');
-          const isDaftarBarangTable = headers.includes('id barang') && headers.includes('kondisi stok');
-
-          if (isAntreanTable || isDaftarBarangTable) {
-            table.classList.add('ninggal-mobile-card-table');
-          }
-        });
-        applyMobileCardLabels();
-      }
-
-      function initMobileCardTables() {
-        injectMobileCardStyles();
-        markTargetTables();
-
-        const observer = new MutationObserver(() => {
-          markTargetTables();
-        });
-        if (document.body) {
-          observer.observe(document.body, { childList: true, subtree: true });
-        }
-        window.setInterval(markTargetTables, 1500);
-      }
-
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initMobileCardTables);
-      } else {
-        initMobileCardTables();
-      }
     })();
   </script>
 </body>
