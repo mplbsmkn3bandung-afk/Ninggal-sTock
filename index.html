@@ -757,6 +757,41 @@
         <div class="card">
           <div class="card-head">
             <div>
+              <h2 style="font-size:1.05rem;">Rekap Antrean Pesanan Masuk</h2>
+              <p style="font-size:0.82rem; color:var(--muted);">Ringkasan jumlah pesanan, total unit/qty, dan total nominal berdasarkan status antrean.</p>
+            </div>
+          </div>
+
+          <div class="form-grid" id="rekapAntreanGrid">
+            <div style="background:var(--surface-soft); border:1px solid #fed7aa; border-radius:12px; padding:14px;">
+              <div style="font-size:0.75rem; font-weight:700; color:var(--muted);">TOTAL PESANAN</div>
+              <div style="font-size:1.25rem; font-weight:800; color:var(--primary); margin-top:4px;" id="rekapTotalOrder">0 Pesanan</div>
+              <div style="font-size:0.8rem; color:var(--muted); margin-top:2px;" id="rekapTotalQtyNominal">0 qty • Rp 0</div>
+            </div>
+
+            <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:12px; padding:14px;">
+              <div style="font-size:0.75rem; font-weight:700; color:var(--warning);">MENUNGGU PROSES</div>
+              <div style="font-size:1.25rem; font-weight:800; color:var(--warning); margin-top:4px;" id="rekapMenungguCount">0 Pesanan</div>
+              <div style="font-size:0.8rem; color:var(--muted); margin-top:2px;" id="rekapMenungguNominal">Rp 0</div>
+            </div>
+
+            <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:12px; padding:14px;">
+              <div style="font-size:0.75rem; font-weight:700; color:var(--success);">DIPROSES (DO)</div>
+              <div style="font-size:1.25rem; font-weight:800; color:var(--success); margin-top:4px;" id="rekapDiprosesCount">0 Pesanan</div>
+              <div style="font-size:0.8rem; color:var(--muted); margin-top:2px;" id="rekapDiprosesNominal">Rp 0</div>
+            </div>
+
+            <div style="background:#fef2f2; border:1px solid #fecaca; border-radius:12px; padding:14px;">
+              <div style="font-size:0.75rem; font-weight:700; color:var(--danger);">DIBATALKAN</div>
+              <div style="font-size:1.25rem; font-weight:800; color:var(--danger); margin-top:4px;" id="rekapBatalCount">0 Pesanan</div>
+              <div style="font-size:0.8rem; color:var(--muted); margin-top:2px;" id="rekapBatalNominal">Rp 0</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
               <h2 style="font-size:1.05rem;">Antrean Pesanan Masuk</h2>
               <p style="font-size:0.82rem; color:var(--muted);">Centang beberapa pesanan yang sudah diproses lalu klik <strong>Cetak DO Terpilih</strong>.</p>
             </div>
@@ -899,7 +934,6 @@
 
   <script>
     const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbzJiJvHWcFuddDFpzfwGX1YmS9yBo4mZTmtxgKlE81Fl2OCZ3dzrLF8Eg5LRFmg3rODHA/exec';
-    const EXPECTED_ADMIN_PIN = '201926';
 
     function hasGasBridge() {
       return typeof google !== 'undefined' && google.script && google.script.run;
@@ -1270,34 +1304,15 @@
       }
 
       try {
-        let isValid = false;
-        let serverMsg = '';
-
-        try {
-          const res = await callGas('verifikasiPinAdmin', [pin]);
-          if (res && res.success === true) {
-            isValid = true;
-            serverMsg = res.message || 'Mode Admin aktif.';
-          } else if (res && /tidak dikenali/i.test(String(res.message || ''))) {
-            isValid = (pin === EXPECTED_ADMIN_PIN);
-            serverMsg = isValid ? 'Mode Admin aktif.' : 'PIN Admin salah. Silakan coba lagi.';
-          } else {
-            isValid = false;
-            serverMsg = (res && res.message) || 'PIN Admin salah. Silakan coba lagi.';
-          }
-        } catch (netErr) {
-          isValid = (pin === EXPECTED_ADMIN_PIN);
-          serverMsg = isValid ? 'Mode Admin aktif.' : 'PIN Admin salah. Silakan coba lagi.';
-        }
-
-        if (isValid) {
+        const res = await callGas('verifikasiPinAdmin', [pin]);
+        if (res && res.success === true) {
           appState.adminPin = pin;
           sessionStorage.setItem('ns_adm_token', pin);
           if (inputEl) inputEl.value = '';
           syncAdminGateUI();
           renderAdminBarangTable();
           renderOrdersTable();
-          showAlert(serverMsg || 'Mode Admin aktif.', 'success');
+          showAlert(res.message || 'Mode Admin aktif.', 'success');
         } else {
           appState.adminPin = '';
           sessionStorage.removeItem('ns_adm_token');
@@ -1306,8 +1321,17 @@
             inputEl.value = '';
             inputEl.focus();
           }
-          showAlert(serverMsg || 'PIN Admin salah. Silakan coba lagi.', 'error');
+          showAlert((res && res.message) || 'PIN Admin salah. Silakan coba lagi.', 'error');
         }
+      } catch (err) {
+        appState.adminPin = '';
+        sessionStorage.removeItem('ns_adm_token');
+        syncAdminGateUI();
+        if (inputEl) {
+          inputEl.value = '';
+          inputEl.focus();
+        }
+        showAlert('Gagal memverifikasi PIN ke server: ' + err.message, 'error');
       } finally {
         appState.isVerifyingPin = false;
         if (btnEl) {
@@ -1809,7 +1833,59 @@
       return `<ul class="order-item-list">${lines}</ul>`;
     }
 
+    function renderRekapAntrean() {
+      const elTotalOrder = document.getElementById('rekapTotalOrder');
+      if (!elTotalOrder) return;
+
+      const list = Array.isArray(appState.orders) ? appState.orders : [];
+      let totalOrder = 0;
+      let totalQtyAll = 0;
+      let totalNomAll = 0;
+
+      let menungguCnt = 0;
+      let menungguNom = 0;
+
+      let diprosesCnt = 0;
+      let diprosesNom = 0;
+
+      let batalCnt = 0;
+      let batalNom = 0;
+
+      list.forEach((o) => {
+        const statusNorm = normalizeOrderStatus(o.status_order);
+        const metrics = computeOrderMetrics(o);
+
+        totalOrder += 1;
+        totalQtyAll += metrics.qtyCount;
+        totalNomAll += metrics.nomCount;
+
+        if (statusNorm === 'MENUNGGU') {
+          menungguCnt += 1;
+          menungguNom += metrics.nomCount;
+        } else if (statusNorm === 'DIPROSES') {
+          diprosesCnt += 1;
+          diprosesNom += metrics.nomCount;
+        } else if (statusNorm === 'DIBATALKAN') {
+          batalCnt += 1;
+          batalNom += metrics.nomCount;
+        }
+      });
+
+      elTotalOrder.textContent = `${totalOrder} Pesanan`;
+      document.getElementById('rekapTotalQtyNominal').textContent = `${totalQtyAll} qty • ${formatRupiah(totalNomAll)}`;
+
+      document.getElementById('rekapMenungguCount').textContent = `${menungguCnt} Pesanan`;
+      document.getElementById('rekapMenungguNominal').textContent = formatRupiah(menungguNom);
+
+      document.getElementById('rekapDiprosesCount').textContent = `${diprosesCnt} Pesanan`;
+      document.getElementById('rekapDiprosesNominal').textContent = formatRupiah(diprosesNom);
+
+      document.getElementById('rekapBatalCount').textContent = `${batalCnt} Pesanan`;
+      document.getElementById('rekapBatalNominal').textContent = formatRupiah(batalNom);
+    }
+
     function renderOrdersTable() {
+      renderRekapAntrean();
       const tbody = document.getElementById('ordersTableBody');
       if (!appState.orders || appState.orders.length === 0) {
         tbody.innerHTML = '<tr><td colspan="8">Belum ada pesanan masuk.</td></tr>';
