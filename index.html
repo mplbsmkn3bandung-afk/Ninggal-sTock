@@ -1217,11 +1217,24 @@
       return m ? parseInt(m[1], 10) : 0;
     }
 
+    function getOrderStatusRank(orderObj) {
+      const st = normalizeOrderStatus(orderObj && orderObj.status_order);
+      if (st === 'MENUNGGU') return 0;
+      if (st === 'DIPROSES') return 1;
+      if (st === 'DIBATALKAN') return 2;
+      return 1;
+    }
+
     function sortOrdersNewestFirst(list) {
       return (Array.isArray(list) ? list : []).slice().sort((a, b) => {
+        const rankA = getOrderStatusRank(a);
+        const rankB = getOrderStatusRank(b);
+        if (rankA !== rankB) return rankA - rankB;
+
         const tA = parseOrderWaktuToMs(a && a.waktu);
         const tB = parseOrderWaktuToMs(b && b.waktu);
         if (tB !== tA) return tB - tA;
+
         return extractOrderSeqNum(b && b.order_id) - extractOrderSeqNum(a && a.order_id);
       });
     }
