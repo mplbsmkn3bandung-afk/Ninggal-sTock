@@ -184,7 +184,7 @@
       color: var(--muted);
       margin-bottom: 6px;
     }
-    select, input[type="text"], input[type="number"], input[type="password"] {
+    select, input[type="text"], input[type="number"], input[type="password"], input[type="date"] {
       width: 100%;
       padding: 10px 12px;
       border: 1px solid #e5e0d8;
@@ -204,6 +204,32 @@
       outline: none;
       border-color: var(--accent);
       box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.15);
+    }
+
+    .date-filter-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 10px;
+      background: var(--surface-soft);
+      border: 1px solid #fed7aa;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+    }
+    .date-field {
+      display: flex;
+      flex-direction: column;
+      min-width: 155px;
+    }
+    .date-field label {
+      margin-bottom: 4px;
+      font-size: 0.74rem;
+      color: var(--accent-dark);
+    }
+    .date-field input[type="date"] {
+      padding: 7px 10px;
+      font-size: 0.85rem;
     }
 
     .group-picker { position: relative; }
@@ -820,11 +846,23 @@
           <div class="card-head">
             <div>
               <h2 style="font-size:1.05rem;">Antrean Pesanan Masuk</h2>
-              <p style="font-size:0.82rem; color:var(--muted);">Centang beberapa pesanan yang sudah diproses lalu klik <strong>Cetak DO Terpilih</strong>.</p>
+              <p style="font-size:0.82rem; color:var(--muted);">Filter berdasarkan tanggal pesanan, centang pesanan yang sudah diproses lalu klik <strong>Cetak DO Terpilih</strong>.</p>
             </div>
             <div class="action-group">
               <button class="btn btn-do" id="btnCetakDoTerpilih" onclick="openMultiDeliveryOrder()">Cetak DO Terpilih</button>
             </div>
+          </div>
+
+          <div class="date-filter-box" id="antreanDateFilterBox">
+            <div class="date-field">
+              <label for="filterTanggalDari">Dari Tanggal</label>
+              <input type="date" id="filterTanggalDari" onchange="renderOrdersTable()" />
+            </div>
+            <div class="date-field">
+              <label for="filterTanggalSampai">Sampai Tanggal</label>
+              <input type="date" id="filterTanggalSampai" onchange="renderOrdersTable()" />
+            </div>
+            <button type="button" class="btn btn-sm btn-clear-group" onclick="resetAntreanDateFilter()">Reset Tanggal</button>
           </div>
 
           <div class="table-wrap">
@@ -1127,6 +1165,73 @@
       }
 
       return str;
+    }
+
+    function parseLocalDateInputToMs(isoDateStr, endOfDay = false) {
+      const m = String(isoDateStr || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return null;
+      const year = parseInt(m[1], 10);
+      const month = parseInt(m[2], 10) - 1;
+      const day = parseInt(m[3], 10);
+      const dt = endOfDay
+        ? new Date(year, month, day, 23, 59, 59, 999)
+        : new Date(year, month, day, 0, 0, 0, 0);
+      return isNaN(dt.getTime()) ? null : dt.getTime();
+    }
+
+    function parseOrderWaktuToMs(rawVal) {
+      if (rawVal instanceof Date && !isNaN(rawVal.getTime())) {
+        return rawVal.getTime();
+      }
+      const str = String(rawVal || '').trim();
+      if (!str) return 0;
+
+      const dmyMatch = str.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[,\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+      if (dmyMatch) {
+        const day = parseInt(dmyMatch[1], 10);
+        const month = parseInt(dmyMatch[2], 10) - 1;
+        const year = parseInt(dmyMatch[3], 10);
+        const hour = dmyMatch[4] !== undefined ? parseInt(dmyMatch[4], 10) : 0;
+        const minute = dmyMatch[5] !== undefined ? parseInt(dmyMatch[5], 10) : 0;
+        const second = dmyMatch[6] !== undefined ? parseInt(dmyMatch[6], 10) : 0;
+        const dt = new Date(year, month, day, hour, minute, second);
+        if (!isNaN(dt.getTime())) return dt.getTime();
+      }
+
+      const isoDayMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (isoDayMatch) {
+        const dt = new Date(
+          parseInt(isoDayMatch[1], 10),
+          parseInt(isoDayMatch[2], 10) - 1,
+          parseInt(isoDayMatch[3], 10)
+        );
+        if (!isNaN(dt.getTime())) return dt.getTime();
+      }
+
+      const nativeParsed = new Date(str);
+      return isNaN(nativeParsed.getTime()) ? 0 : nativeParsed.getTime();
+    }
+
+    function extractOrderSeqNum(orderId) {
+      const m = String(orderId || '').trim().match(/(\d+)$/);
+      return m ? parseInt(m[1], 10) : 0;
+    }
+
+    function sortOrdersNewestFirst(list) {
+      return (Array.isArray(list) ? list : []).slice().sort((a, b) => {
+        const tA = parseOrderWaktuToMs(a && a.waktu);
+        const tB = parseOrderWaktuToMs(b && b.waktu);
+        if (tB !== tA) return tB - tA;
+        return extractOrderSeqNum(b && b.order_id) - extractOrderSeqNum(a && a.order_id);
+      });
+    }
+
+    function resetAntreanDateFilter() {
+      const dariEl = document.getElementById('filterTanggalDari');
+      const sampaiEl = document.getElementById('filterTanggalSampai');
+      if (dariEl) dariEl.value = '';
+      if (sampaiEl) sampaiEl.value = '';
+      renderOrdersTable();
     }
 
     function parseNum(v) {
@@ -1499,7 +1604,7 @@
         appState.allBarangAdmin = res.allBarangAdmin || [];
         appState.nextItemId = res.nextItemId || 'BRG-001';
         appState.kelompok = res.kelompok || [];
-        appState.orders = res.orders || [];
+        appState.orders = sortOrdersNewestFirst(res.orders || []);
         appState.mutations = res.mutations || [];
         if (typeof res.isOrderClosed === 'boolean') {
           appState.isOrderClosed = res.isOrderClosed;
@@ -1931,14 +2036,14 @@
     function syncMasterCheckboxState() {
       const masterCb = document.getElementById('checkAllDiproses');
       if (!masterCb) return;
-      const printableIds = (appState.orders || [])
+      const printableIds = getFilteredRekapOrders()
         .filter((o) => canOrderPrintDo(o))
         .map((o) => o.order_id);
       masterCb.checked = printableIds.length > 0 && printableIds.every((id) => appState.selectedDoOrderIds.includes(id));
     }
 
     function toggleSelectAllDiproses(checked) {
-      const printableIds = (appState.orders || [])
+      const printableIds = getFilteredRekapOrders()
         .filter((o) => canOrderPrintDo(o))
         .map((o) => o.order_id);
       if (checked) {
@@ -1962,16 +2067,27 @@
     }
 
     function getFilteredRekapOrders() {
-      const list = Array.isArray(appState.orders) ? appState.orders : [];
+      const list = sortOrdersNewestFirst(Array.isArray(appState.orders) ? appState.orders : []);
       const statusEl = document.getElementById('filterStatusRekap');
       const statusFilter = (statusEl ? statusEl.value : '').trim().toUpperCase();
       const inputEl = document.getElementById('searchRekapAntrean');
       const query = (inputEl ? inputEl.value : '').toLowerCase().trim();
+      const dariEl = document.getElementById('filterTanggalDari');
+      const sampaiEl = document.getElementById('filterTanggalSampai');
+      const dariMs = parseLocalDateInputToMs(dariEl ? dariEl.value : '', false);
+      const sampaiMs = parseLocalDateInputToMs(sampaiEl ? sampaiEl.value : '', true);
 
       return list.filter((o) => {
         const statusNorm = normalizeOrderStatus(o && o.status_order);
         if (statusFilter && statusNorm !== statusFilter) {
           return false;
+        }
+
+        if (dariMs !== null || sampaiMs !== null) {
+          const orderMs = parseOrderWaktuToMs(o && o.waktu);
+          if (!orderMs) return false;
+          if (dariMs !== null && orderMs < dariMs) return false;
+          if (sampaiMs !== null && orderMs > sampaiMs) return false;
         }
 
         if (!query) return true;
@@ -2062,6 +2178,8 @@
       const statusFilter = (statusEl ? statusEl.value : '').trim().toUpperCase();
       const searchInput = document.getElementById('searchRekapAntrean');
       const activeQuery = (searchInput ? searchInput.value : '').trim();
+      const dariVal = (document.getElementById('filterTanggalDari') && document.getElementById('filterTanggalDari').value) || '';
+      const sampaiVal = (document.getElementById('filterTanggalSampai') && document.getElementById('filterTanggalSampai').value) || '';
       const list = getFilteredRekapOrders();
 
       let totalOrder = 0;
@@ -2132,6 +2250,7 @@
 
       const filterParts = [];
       if (statusFilter) filterParts.push(`Status: ${statusFilter}`);
+      if (dariVal || sampaiVal) filterParts.push(`Tanggal: ${dariVal || '...'} s/d ${sampaiVal || '...'}`);
       if (activeQuery) filterParts.push(`Cari: "${activeQuery}"`);
       const filterInfoRow = filterParts.length > 0
         ? `<div class="do-reg-row"><span>Filter</span><strong>${escapeHtml(filterParts.join(' • '))}</strong></div>`
@@ -2216,7 +2335,7 @@
       const tbody = document.getElementById('ordersTableBody');
       if (!filteredOrders || filteredOrders.length === 0) {
         const msg = (appState.orders && appState.orders.length > 0)
-          ? 'Tidak ada pesanan yang cocok dengan pencarian/filter.'
+          ? 'Tidak ada pesanan yang cocok dengan filter tanggal/pencarian/status.'
           : 'Belum ada pesanan masuk.';
         tbody.innerHTML = `<tr><td colspan="8">${msg}</td></tr>`;
         updateMultiDoButtonLabel();
@@ -2308,6 +2427,7 @@
           }
         });
       }
+      appState.orders = sortOrdersNewestFirst(appState.orders || []);
       renderOrdersTable();
       renderAdminBarangTable();
       renderCatalog();
