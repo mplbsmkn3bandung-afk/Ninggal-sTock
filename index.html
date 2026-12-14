@@ -760,6 +760,9 @@
               <h2 style="font-size:1.05rem;">Rekap Antrean Pesanan Masuk</h2>
               <p style="font-size:0.82rem; color:var(--muted);">Ringkasan jumlah pesanan, total unit/qty, dan total nominal berdasarkan status antrean.</p>
             </div>
+            <div class="action-group">
+              <button type="button" class="btn btn-dark" onclick="openPrintRekapAntrean()">Cetak Rekap Antrean</button>
+            </div>
           </div>
 
           <div class="form-grid" id="rekapAntreanGrid">
@@ -1882,6 +1885,151 @@
 
       document.getElementById('rekapBatalCount').textContent = `${batalCnt} Pesanan`;
       document.getElementById('rekapBatalNominal').textContent = formatRupiah(batalNom);
+    }
+
+    function openPrintRekapAntrean() {
+      if (!appState.adminPin) {
+        lockAdmin();
+        showAlert('Masukkan PIN Admin terlebih dahulu.', 'error');
+        return;
+      }
+
+      const list = Array.isArray(appState.orders) ? appState.orders : [];
+      let totalOrder = 0;
+      let totalQtyAll = 0;
+      let totalNomAll = 0;
+
+      let menungguCnt = 0;
+      let menungguQty = 0;
+      let menungguNom = 0;
+
+      let diprosesCnt = 0;
+      let diprosesQty = 0;
+      let diprosesNom = 0;
+
+      let batalCnt = 0;
+      let batalQty = 0;
+      let batalNom = 0;
+
+      list.forEach((o) => {
+        const statusNorm = normalizeOrderStatus(o.status_order);
+        const metrics = computeOrderMetrics(o);
+
+        totalOrder += 1;
+        totalQtyAll += metrics.qtyCount;
+        totalNomAll += metrics.nomCount;
+
+        if (statusNorm === 'MENUNGGU') {
+          menungguCnt += 1;
+          menungguQty += metrics.qtyCount;
+          menungguNom += metrics.nomCount;
+        } else if (statusNorm === 'DIPROSES') {
+          diprosesCnt += 1;
+          diprosesQty += metrics.qtyCount;
+          diprosesNom += metrics.nomCount;
+        } else if (statusNorm === 'DIBATALKAN') {
+          batalCnt += 1;
+          batalQty += metrics.qtyCount;
+          batalNom += metrics.nomCount;
+        }
+      });
+
+      const rowsHtml = list.map((o, idx) => {
+        const statusNorm = normalizeOrderStatus(o.status_order);
+        const stClass = 'st-' + statusNorm;
+        const metrics = computeOrderMetrics(o);
+        const items = Array.isArray(o.items) ? o.items : [];
+
+        const rincianItems = items.length > 0
+          ? items.map((it) => {
+              const norm = normalizeLineItem(it);
+              return `<div>• <strong>${escapeHtml(norm.nama_barang)}</strong> (${norm.qtyClean} ${escapeHtml(norm.satuanClean)})</div>`;
+            }).join('')
+          : `<div>${metrics.itemCount} item (${metrics.qtyCount} qty)</div>`;
+
+        return `
+          <tr>
+            <td>${idx + 1}</td>
+            <td><strong>${escapeHtml(o.order_id)}</strong></td>
+            <td>${escapeHtml(o.waktu || '-')}</td>
+            <td>${escapeHtml(o.nama_kelompok || '-')}</td>
+            <td style="white-space:normal; min-width:180px;">${rincianItems}</td>
+            <td><strong>${metrics.qtyCount}</strong></td>
+            <td><strong>${formatRupiah(metrics.nomCount)}</strong></td>
+            <td><span class="status-tag ${stClass}">${statusNorm}</span></td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('printModalBody').innerHTML = `
+        <div class="do-header">
+          <div class="do-title-block">
+            <span class="badge" style="background:var(--accent-gradient); color:#fff; border:none;">REKAP ANTREAM PESANAN</span>
+            <h2 style="font-size:1.22rem; color:var(--primary);">Rekapitulasi Antrean Pesanan Masuk</h2>
+            <p style="font-size:0.82rem; color:var(--muted);">Ninggal STok • Lab Manajemen Logistik SMKN 3 Bandung</p>
+          </div>
+          <div class="do-reg-box">
+            <div class="do-reg-row"><span>Tgl Cetak</span><strong>${getNowLabel()}</strong></div>
+            <div class="do-reg-row"><span>Total Order</span><strong>${totalOrder} pesanan</strong></div>
+          </div>
+        </div>
+
+        <div class="do-meta-grid">
+          <div>
+            <div style="font-size:0.74rem; font-weight:700; color:var(--accent-dark); margin-bottom:4px;">RINGKASAN SELURUH PESANAN</div>
+            <div><strong>Total Pesanan:</strong> ${totalOrder} order (${totalQtyAll} qty)</div>
+            <div><strong>Total Nominal:</strong> ${formatRupiah(totalNomAll)}</div>
+            <div><strong>Menunggu Proses:</strong> ${menungguCnt} order (${menungguQty} qty • ${formatRupiah(menungguNom)})</div>
+          </div>
+          <div>
+            <div style="font-size:0.74rem; font-weight:700; color:var(--accent-dark); margin-bottom:4px;">RINGKASAN STATUS & REALISASI</div>
+            <div><strong>Diproses (DO):</strong> ${diprosesCnt} order (${diprosesQty} qty • ${formatRupiah(diprosesNom)})</div>
+            <div><strong>Dibatalkan:</strong> ${batalCnt} order (${batalQty} qty • ${formatRupiah(batalNom)})</div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>Order ID</th>
+                <th>Waktu</th>
+                <th>Kelompok</th>
+                <th>Rincian Barang</th>
+                <th>Total Qty</th>
+                <th>Total (Rp)</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml || '<tr><td colspan="8">Belum ada data antrean pesanan masuk.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; margin-top:14px; font-size:0.92rem;">
+          <div style="text-align:right;">
+            <div>Total Kuantitas Seluruh Pesanan: <strong>${totalQtyAll}</strong> unit</div>
+            <div style="font-size:1.05rem; color:var(--accent-dark);">Total Nominal Seluruh Pesanan: <strong>${formatRupiah(totalNomAll)}</strong></div>
+          </div>
+        </div>
+
+        <div class="do-sign-grid">
+          <div>
+            <div>Mengetahui, Ketua Program / Pembimbing</div>
+            <div class="sign-space"></div>
+            <div>(Yunan Nuryaman)</div>
+          </div>
+          <div>
+            <div>Petugas Lab Manlog</div>
+            <div class="sign-space"></div>
+            <div>(Admin Lab Manlog)</div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('printModal').classList.add('show');
     }
 
     function renderOrdersTable() {
