@@ -622,6 +622,13 @@
     <div id="alertBox" class="alert"></div>
 
     <section id="viewOrder">
+      <div class="card hidden" id="orderClosedBanner" style="background:#fef2f2; border-color:#fecaca; color:var(--danger);">
+        <div style="font-size:1rem; font-weight:800;">Order Barang Ditutup</div>
+        <p style="font-size:0.86rem; margin-top:4px; color:#991b1b;">
+          Pemesanan barang oleh kelompok sedang ditutup oleh Admin Lab Manlog. Silakan tunggu hingga pemesanan dibuka kembali.
+        </p>
+      </div>
+
       <div class="card">
         <div class="form-grid">
           <div class="group-picker" id="groupPickerBox">
@@ -682,9 +689,10 @@
         <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
           <div>
             <span class="badge" style="background:#dcfce7; color:var(--success); border-color:#86efac; margin-bottom:4px;">MODE ADMIN AKTIF</span>
-            <p style="font-size:0.82rem; color:var(--muted);">Sesi admin aktif di browser ini.</p>
+            <p style="font-size:0.82rem; color:var(--muted);" id="adminOrderStatusHint">Sesi admin aktif di browser ini • Status Order Kelompok: TERBUKA.</p>
           </div>
           <div class="action-group">
+            <button type="button" class="btn btn-cancel" id="btnToggleOrderStatus" onclick="toggleOrderOpenState()">Tutup Order</button>
             <button class="btn btn-dark" onclick="openPrintDaftarBarang()">Cetak Daftar Barang</button>
             <button class="btn btn-dark" onclick="openPrintRiwayatTransaksi()">Cetak Riwayat Transaksi</button>
             <button class="btn btn-primary" onclick="loadData()">Refresh Data</button>
@@ -1041,6 +1049,7 @@
       else if (fnName === 'hapusBarang') payload = { itemId: args[0], pin: args[1] };
       else if (fnName === 'prosesPesanan') payload = { orderId: args[0], petugas: args[1], pin: args[2] };
       else if (fnName === 'batalkanPesanan') payload = { orderId: args[0], alasan: args[1], pin: args[2] };
+      else if (fnName === 'setOrderOpenStatus') payload = { closed: args[0], pin: args[1] };
 
       return fetch(GAS_API_URL, {
         method: 'POST',
@@ -1054,6 +1063,7 @@
     }
 
     const savedSessionPin = sessionStorage.getItem('ns_adm_token') || '';
+    const savedOrderClosed = localStorage.getItem('ns_order_closed') === '1';
     let appState = {
       barang: [],
       allBarangAdmin: [],
@@ -1065,7 +1075,8 @@
       selectedDoOrderIds: [],
       processingOrderIds: [],
       adminPin: savedSessionPin,
-      isVerifyingPin: false
+      isVerifyingPin: false,
+      isOrderClosed: savedOrderClosed
     };
 
     const HARI_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
@@ -1210,6 +1221,61 @@
       btn.textContent = count > 0 ? `Cetak DO Terpilih (${count})` : 'Cetak DO Terpilih';
     }
 
+    function syncOrderClosedUI() {
+      const closed = Boolean(appState.isOrderClosed);
+      localStorage.setItem('ns_order_closed', closed ? '1' : '0');
+
+      const banner = document.getElementById('orderClosedBanner');
+      if (banner) banner.classList.toggle('hidden', !closed);
+
+      const groupInput = document.getElementById('groupSearchInput');
+      const clearGroupBtn = document.querySelector('.btn-clear-group');
+      const catatanInput = document.getElementById('catatanOrder');
+      if (groupInput) {
+        groupInput.disabled = closed;
+        if (closed) closeGroupDropdown();
+      }
+      if (clearGroupBtn) clearGroupBtn.disabled = closed;
+      if (catatanInput) catatanInput.disabled = closed;
+
+      const toggleBtn = document.getElementById('btnToggleOrderStatus');
+      if (toggleBtn) {
+        toggleBtn.textContent = closed ? 'Buka Order' : 'Tutup Order';
+        toggleBtn.className = closed ? 'btn btn-success' : 'btn btn-cancel';
+      }
+
+      const hintEl = document.getElementById('adminOrderStatusHint');
+      if (hintEl) {
+        hintEl.textContent = closed
+          ? 'Sesi admin aktif di browser ini • Status Order Kelompok: DITUTUP.'
+          : 'Sesi admin aktif di browser ini • Status Order Kelompok: TERBUKA.';
+      }
+
+      updateCartBar();
+    }
+
+    async function toggleOrderOpenState() {
+      if (!appState.adminPin) {
+        lockAdmin();
+        showAlert('Masukkan PIN Admin terlebih dahulu.', 'error');
+        return;
+      }
+
+      const nextClosed = !Boolean(appState.isOrderClosed);
+      appState.isOrderClosed = nextClosed;
+      syncOrderClosedUI();
+      renderCatalog();
+
+      const msg = nextClosed ? 'Order barang ditutup' : 'Order barang dibuka kembali';
+      showAlert(msg, nextClosed ? 'error' : 'success');
+
+      try {
+        await callGas('setOrderOpenStatus', [nextClosed, appState.adminPin]);
+      } catch (e) {
+        // Status tetap tersimpan di state & localStorage jika endpoint belum tersedia di GAS
+      }
+    }
+
     function formatRupiah(num) {
       const val = parseNum(num);
       return 'Rp ' + val.toLocaleString('id-ID');
@@ -1233,6 +1299,7 @@
     }
 
     function openGroupDropdown() {
+      if (appState.isOrderClosed) return;
       renderGroupDropdown();
       document.getElementById('groupDropdown').classList.add('show');
     }
@@ -1243,11 +1310,13 @@
     }
 
     function onGroupSearchInput() {
+      if (appState.isOrderClosed) return;
       document.getElementById('selectedGroupId').value = '';
       openGroupDropdown();
     }
 
     function clearGroupSelection() {
+      if (appState.isOrderClosed) return;
       document.getElementById('selectedGroupId').value = '';
       document.getElementById('groupSearchInput').value = '';
       openGroupDropdown();
@@ -1255,6 +1324,7 @@
     }
 
     function selectGroupItem(groupId, namaKelompok) {
+      if (appState.isOrderClosed) return;
       document.getElementById('selectedGroupId').value = groupId;
       document.getElementById('groupSearchInput').value = namaKelompok;
       closeGroupDropdown();
@@ -1302,6 +1372,7 @@
       const unlocked = Boolean(String(appState.adminPin || '').trim());
       document.getElementById('adminPinCard').classList.toggle('hidden', unlocked);
       document.getElementById('adminContent').classList.toggle('hidden', !unlocked);
+      syncOrderClosedUI();
     }
 
     async function unlockAdmin() {
@@ -1393,6 +1464,8 @@
         renderOrdersTable();
         renderAdminBarangTable();
         updateMultiDoButtonLabel();
+      } else {
+        syncOrderClosedUI();
       }
     }
 
@@ -1410,6 +1483,9 @@
         appState.kelompok = res.kelompok || [];
         appState.orders = res.orders || [];
         appState.mutations = res.mutations || [];
+        if (typeof res.isOrderClosed === 'boolean') {
+          appState.isOrderClosed = res.isOrderClosed;
+        }
 
         const validDoIds = new Set(
           appState.orders.filter((o) => canOrderPrintDo(o)).map((o) => o.order_id)
@@ -1430,7 +1506,7 @@
         renderCatalog();
         renderOrdersTable();
         renderAdminBarangTable();
-        updateCartBar();
+        syncOrderClosedUI();
         updateMultiDoButtonLabel();
       } catch (err) {
         showAlert('Gagal memuat data: ' + err.message, 'error');
@@ -1681,6 +1757,7 @@
     function renderCatalog() {
       const query = (document.getElementById('searchBarang').value || '').toLowerCase().trim();
       const grid = document.getElementById('catalogGrid');
+      const isClosed = Boolean(appState.isOrderClosed);
 
       const filtered = appState.barang.filter((b) =>
         b.nama_barang.toLowerCase().includes(query) ||
@@ -1705,6 +1782,8 @@
           stockLabel = `Stok menipis: ${b.stok_tersedia} ${b.satuan}`;
         }
 
+        const isInputDisabled = isClosed || b.stok_tersedia <= 0;
+
         return `
           <div class="item-card">
             <div>
@@ -1722,7 +1801,7 @@
                 min="0"
                 max="${b.stok_tersedia}"
                 value="${qtyVal}"
-                ${b.stok_tersedia <= 0 ? 'disabled' : ''}
+                ${isInputDisabled ? 'disabled' : ''}
                 placeholder="0"
                 onchange="setQty('${b.item_id}', this.value, ${b.stok_tersedia})"
               />
@@ -1733,6 +1812,10 @@
     }
 
     function setQty(itemId, val, maxStock) {
+      if (appState.isOrderClosed) {
+        showAlert('Order barang ditutup', 'error');
+        return;
+      }
       let num = parseInt(val, 10);
       if (isNaN(num) || num <= 0) {
         delete appState.cart[itemId];
@@ -1762,12 +1845,19 @@
         }
       });
 
-      document.getElementById('cartSummaryText').textContent = `${jenis} jenis barang • ${totalQty} unit`;
+      document.getElementById('cartSummaryText').textContent = appState.isOrderClosed
+        ? 'Order barang ditutup'
+        : `${jenis} jenis barang • ${totalQty} unit`;
       document.getElementById('cartTotalText').textContent = formatRupiah(totalRp);
-      document.getElementById('submitOrderBtn').disabled = (jenis === 0);
+      document.getElementById('submitOrderBtn').disabled = appState.isOrderClosed || (jenis === 0);
     }
 
     async function submitOrder() {
+      if (appState.isOrderClosed) {
+        showAlert('Order barang ditutup', 'error');
+        return;
+      }
+
       const groupId = document.getElementById('selectedGroupId').value.trim();
       const catatan = document.getElementById('catatanOrder').value;
 
@@ -1797,11 +1887,11 @@
           showAlert(res.message, 'success');
           loadData();
         } else {
-          btn.disabled = false;
+          btn.disabled = appState.isOrderClosed;
           showAlert(res.message, 'error');
         }
       } catch (err) {
-        btn.disabled = false;
+        btn.disabled = appState.isOrderClosed;
         btn.textContent = 'Kirim Pesanan';
         showAlert('Terjadi kesalahan: ' + err.message, 'error');
       }
@@ -2584,6 +2674,7 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
+      syncOrderClosedUI();
       syncAdminGateUI();
       updateMultiDoButtonLabel();
       loadData();
