@@ -761,6 +761,14 @@
               <p style="font-size:0.82rem; color:var(--muted);">Ringkasan jumlah pesanan, total unit/qty, dan total nominal berdasarkan status antrean.</p>
             </div>
             <div class="action-group">
+              <div style="min-width:220px;">
+                <input
+                  type="text"
+                  id="searchRekapAntrean"
+                  placeholder="Cari order / kelompok / barang / status..."
+                  oninput="renderRekapAntrean()"
+                />
+              </div>
               <button type="button" class="btn btn-dark" onclick="openPrintRekapAntrean()">Cetak Rekap Antrean</button>
             </div>
           </div>
@@ -1836,11 +1844,43 @@
       return `<ul class="order-item-list">${lines}</ul>`;
     }
 
+    function getFilteredRekapOrders() {
+      const list = Array.isArray(appState.orders) ? appState.orders : [];
+      const inputEl = document.getElementById('searchRekapAntrean');
+      const query = (inputEl ? inputEl.value : '').toLowerCase().trim();
+
+      if (!query) return list;
+
+      return list.filter((o) => {
+        const orderId = String((o && o.order_id) || '').toLowerCase();
+        const waktu = String((o && o.waktu) || '').toLowerCase();
+        const kelompok = String((o && o.nama_kelompok) || '').toLowerCase();
+        const statusNorm = normalizeOrderStatus(o && o.status_order).toLowerCase();
+        const items = Array.isArray(o && o.items) ? o.items : [];
+
+        const itemMatch = items.some((it) => {
+          const norm = normalizeLineItem(it);
+          return (
+            String(norm.item_id || '').toLowerCase().includes(query) ||
+            String(norm.nama_barang || '').toLowerCase().includes(query)
+          );
+        });
+
+        return (
+          orderId.includes(query) ||
+          waktu.includes(query) ||
+          kelompok.includes(query) ||
+          statusNorm.includes(query) ||
+          itemMatch
+        );
+      });
+    }
+
     function renderRekapAntrean() {
       const elTotalOrder = document.getElementById('rekapTotalOrder');
       if (!elTotalOrder) return;
 
-      const list = Array.isArray(appState.orders) ? appState.orders : [];
+      const list = getFilteredRekapOrders();
       let totalOrder = 0;
       let totalQtyAll = 0;
       let totalNomAll = 0;
@@ -1894,7 +1934,10 @@
         return;
       }
 
-      const list = Array.isArray(appState.orders) ? appState.orders : [];
+      const searchInput = document.getElementById('searchRekapAntrean');
+      const activeQuery = (searchInput ? searchInput.value : '').trim();
+      const list = getFilteredRekapOrders();
+
       let totalOrder = 0;
       let totalQtyAll = 0;
       let totalNomAll = 0;
@@ -1961,6 +2004,10 @@
         `;
       }).join('');
 
+      const filterInfoRow = activeQuery
+        ? `<div class="do-reg-row"><span>Filter</span><strong>${escapeHtml(activeQuery)}</strong></div>`
+        : '';
+
       document.getElementById('printModalBody').innerHTML = `
         <div class="do-header">
           <div class="do-title-block">
@@ -1971,6 +2018,7 @@
           <div class="do-reg-box">
             <div class="do-reg-row"><span>Tgl Cetak</span><strong>${getNowLabel()}</strong></div>
             <div class="do-reg-row"><span>Total Order</span><strong>${totalOrder} pesanan</strong></div>
+            ${filterInfoRow}
           </div>
         </div>
 
