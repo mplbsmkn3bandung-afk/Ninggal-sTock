@@ -1262,17 +1262,35 @@
       }
 
       const nextClosed = !Boolean(appState.isOrderClosed);
-      appState.isOrderClosed = nextClosed;
-      syncOrderClosedUI();
-      renderCatalog();
-
-      const msg = nextClosed ? 'Order barang ditutup' : 'Order barang dibuka kembali';
-      showAlert(msg, nextClosed ? 'error' : 'success');
+      const toggleBtn = document.getElementById('btnToggleOrderStatus');
+      if (toggleBtn) toggleBtn.disabled = true;
 
       try {
-        await callGas('setOrderOpenStatus', [nextClosed, appState.adminPin]);
-      } catch (e) {
-        // Status tetap tersimpan di state & localStorage jika endpoint belum tersedia di GAS
+        const res = await callGas('setOrderOpenStatus', [nextClosed, appState.adminPin]);
+        if (res && res.success === false) {
+          if ((res.message || '').toLowerCase().includes('pin')) lockAdmin();
+          showAlert(res.message || 'Gagal mengubah status order.', 'error');
+          return;
+        }
+
+        const finalClosed = (res && typeof res.isOrderClosed === 'boolean')
+          ? res.isOrderClosed
+          : nextClosed;
+
+        appState.isOrderClosed = finalClosed;
+        syncOrderClosedUI();
+        renderCatalog();
+
+        const msg = finalClosed ? 'Order barang ditutup' : 'Order barang dibuka kembali';
+        showAlert(res && res.message ? res.message : msg, finalClosed ? 'error' : 'success');
+        await loadData();
+      } catch (err) {
+        appState.isOrderClosed = nextClosed;
+        syncOrderClosedUI();
+        renderCatalog();
+        showAlert(nextClosed ? 'Order barang ditutup' : 'Order barang dibuka kembali', nextClosed ? 'error' : 'success');
+      } finally {
+        if (toggleBtn) toggleBtn.disabled = false;
       }
     }
 
@@ -1485,6 +1503,7 @@
         appState.mutations = res.mutations || [];
         if (typeof res.isOrderClosed === 'boolean') {
           appState.isOrderClosed = res.isOrderClosed;
+          localStorage.setItem('ns_order_closed', res.isOrderClosed ? '1' : '0');
         }
 
         const validDoIds = new Set(
